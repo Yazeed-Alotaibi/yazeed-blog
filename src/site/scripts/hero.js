@@ -213,13 +213,24 @@
   var scrim = document.getElementById('rail-scrim');
   var commandSearch = document.getElementById('command-search');
   var search = document.getElementById('search');
+  var page = document.getElementById('content');
   var returnFocus = null;
+
+  /* The Tab trap below only covers the keyboard. A screen reader's browse
+     mode walks the document directly, so the page behind the drawer is made
+     inert while the drawer is open. */
+  function setPageInert(value) {
+    if (!page) return;
+    if (value) page.setAttribute('inert', '');
+    else page.removeAttribute('inert');
+  }
 
   function openRail(trigger) {
     returnFocus = trigger || menu;
     document.body.classList.add('rail-open');
     menu.setAttribute('aria-expanded', 'true');
     scrim.hidden = false;
+    setPageInert(true);
     railClose.focus();
   }
 
@@ -227,6 +238,7 @@
     document.body.classList.remove('rail-open');
     menu.setAttribute('aria-expanded', 'false');
     scrim.hidden = true;
+    setPageInert(false);
     if (restore !== false && returnFocus) returnFocus.focus();
   }
 

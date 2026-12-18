@@ -11,7 +11,10 @@
   --ink-3: oklch(0.48 0.03 260);
   --rule: oklch(0.87 0.015 255);
   --rule-2: oklch(0.76 0.02 255);
-  --accent: oklch(0.55 0.19 258);
+  /* 0.50, not 0.55: the accent is also small text on --accent-soft and
+     --sheet-sunk (active badges, the selected lens), where 0.55 measured
+     3.9:1. 0.50 clears 4.5:1 on both and 6.2:1 on white. */
+  --accent: oklch(0.50 0.19 258);
   --accent-soft: oklch(0.92 0.03 255);
   --good: oklch(0.48 0.13 157);
   --good-soft: oklch(0.94 0.035 157);
@@ -66,6 +69,14 @@ body { grid-template-columns: 15.5rem minmax(0, 1fr); }
   background: var(--strip);
   color: var(--strip-ink);
   box-shadow: none;
+  /* The rail is dark in both schemes, so the page's ink ramp is wrong here:
+     in light mode --ink-2 and --ink-3 are dark greys, and anything inside the
+     rail that reached for them (the project hint, the credit) read at 1.7–2.6:1
+     on the navy. Re-scoped to light greys that clear 4.5:1 on --strip even
+     under the rail's .68 muted opacity. */
+  --ink: var(--strip-ink);
+  --ink-2: oklch(0.86 0.015 252);
+  --ink-3: oklch(0.80 0.018 255);
 }
 .sidebar-top { display: none; }
 .sidebar .brand,
@@ -103,6 +114,9 @@ body { grid-template-columns: 15.5rem minmax(0, 1fr); }
 .sidebar #cat-nav a:hover,
 .sidebar #cat-nav a.active { color: var(--strip-ink); background: var(--strip-grid); }
 .sidebar #cat-nav a.active { border-left-color: var(--accent); }
+/* Accent text on the navy rail is under 3:1 in light mode, so the credit link
+   keeps the rail ink and is marked as a link by its underline instead. */
+.sidebar .credit a { color: var(--strip-ink); border-bottom-color: var(--strip-ink); }
 .rail-close { display: none; }
 
 main { width: 100%; max-width: none; padding: 0 0 var(--space-16); min-width: 0; }
@@ -301,10 +315,18 @@ main { width: 100%; max-width: none; padding: 0 0 var(--space-16); min-width: 0;
     border-right: 1px solid var(--strip-grid);
     border-bottom: 0;
     transform: translateX(-105%);
-    transition: transform var(--dur) var(--ease);
+    /* Off-screen is not enough: a translated rail still takes Tab focus and is
+       still read by a screen reader. Hidden once the slide-out has finished,
+       visible at once when it opens. */
+    visibility: hidden;
+    transition: transform var(--dur) var(--ease), visibility 0s linear var(--dur);
   }
   body.rail-open { overflow: hidden; }
-  body.rail-open .sidebar { transform: translateX(0); }
+  body.rail-open .sidebar {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--dur) var(--ease), visibility 0s;
+  }
   .sidebar-sticky { position: static; padding: 0; background: transparent; border: 0; box-shadow: none; }
   .rail-close { display: grid; place-items: center; position: absolute; top: .75rem; right: .75rem; width: 44px; padding: 0; color: var(--strip-ink); background: transparent; border-color: var(--strip-grid); }
   #cat-nav { flex-direction: column; overflow: visible; padding: 0; }

@@ -18,7 +18,7 @@ The site is a calm project-controls command deck: precise enough for a risk or c
 | Muted text | `--ink-3` | `oklch(0.48 0.03 260)` | `oklch(0.62 0.02 255)` | Metadata and hints |
 | Border | `--rule` | `oklch(0.87 0.015 255)` | `oklch(0.31 0.025 260)` | Panel dividers |
 | Strong border | `--rule-2` | `oklch(0.76 0.02 255)` | `oklch(0.42 0.03 260)` | Active outlines |
-| Brand accent | `--accent` | `oklch(0.55 0.19 258)` | `oklch(0.70 0.15 253)` | Links, focus, active navigation |
+| Brand accent | `--accent` | `oklch(0.50 0.19 258)` | `oklch(0.70 0.15 253)` | Links, focus, active navigation |
 | Accent wash | `--accent-soft` | `oklch(0.92 0.03 255)` | `oklch(0.28 0.055 260)` | Selected and highlighted areas |
 | Positive | `--good` | `oklch(0.48 0.13 157)` | `oklch(0.70 0.13 157)` | Favourable readings |
 | Positive wash | `--good-soft` | `oklch(0.94 0.035 157)` | `oklch(0.25 0.055 157)` | Positive status background |
