@@ -87,13 +87,16 @@
 
   /* Close-out grade. `target` applies to the final CPI and SPI; `dip` is how
      low either may fall at a month end (once measured) and still count as
-     having stayed on target. */
+     having stayed on target. An A also needs the sponsor's clear confidence
+     (`confidenceTarget`), so honest play earns it and a lucky gamble does
+     not; a C still needs some (`confidenceStrained`). The figures are tuned
+     against the bot targets in tests/game.js. */
   var GRADE = {
     target: 0.95,
     dip: 0.92,
     strained: 0.90,
-    confidenceTarget: 50,
-    confidenceStrained: 30
+    confidenceTarget: 60,
+    confidenceStrained: 25
   };
   var GRADE_LABELS = { A: 'On target', B: 'Recovered', C: 'Strained', D: 'Troubled', F: 'Cancelled' };
 

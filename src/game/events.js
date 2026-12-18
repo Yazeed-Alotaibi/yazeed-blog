@@ -93,9 +93,9 @@
         {
           id: 'dewater',
           label: 'Bring in a specialist dewatering contractor',
-          hint: 'Certain cost now; the dig keeps moving.',
-          effects: { cost: 180_000, pace: { by: -0.03, months: 1 } },
-          outcome: 'A specialist dewatering contractor installed wellpoints and the dig continued.'
+          hint: 'Certain cost now; the dig keeps moving, and the site drains better later.',
+          effects: { cost: 130_000, pace: { by: -0.03, months: 1 }, mitigate: { id: 'wet-weather', cost: -120_000, pace: { by: -0.04, months: 1 } } },
+          outcome: 'A specialist dewatering contractor installed wellpoints and site drainage, and the dig continued.'
         },
         {
           id: 'pump-on',
@@ -103,19 +103,23 @@
           hint: 'Cheap now, but the excavation sides stay at risk.',
           effects: {
             cost: 30_000,
-            risk: { id: 'excavation-collapse', name: 'Excavation side collapses in saturated ground', p: 30, cost: -450_000, pace: { by: -0.12, months: 1 }, conf: -6, in: 1 }
+            risk: { id: 'excavation-collapse', name: 'Excavation side collapses in saturated ground', p: 40, cost: -800_000, pace: { by: -0.12, months: 1 }, conf: -6, in: 1 }
           },
           outcome: 'Extra pumps were added and digging continued in wet ground.'
         },
         {
           id: 'claim-investigator',
           label: 'Dewater, and claim the cost from the site investigation firm',
-          hint: 'The same cost now and a slower start while evidence is logged; money may come back.',
+          hint: 'A higher cost and a slower start while the ground is re-checked; money may come back.',
           effects: {
-            cost: 190_000, pace: { by: -0.05, months: 1 }, conf: 2,
-            risk: { id: 'investigator-pays', name: 'Site investigation firm reimburses part of the dewatering', p: 40, cost: 150_000, in: 4 }
+            cost: 150_000, pace: { by: -0.06, months: 1 }, conf: 1,
+            mitigate: [
+              { id: 'wet-weather', cost: -120_000, pace: { by: -0.04, months: 1 } },
+              { id: 'obstructed-ground', p: 10 }
+            ],
+            risk: { id: 'investigator-pays', name: 'Site investigation firm reimburses part of the dewatering', p: 35, cost: 100_000, in: 4 }
           },
-          outcome: 'Dewatering went ahead and the site investigation firm was formally notified of a claim.'
+          outcome: 'Dewatering and drainage went ahead, new boreholes were sunk, and the site investigator was notified of a claim.'
         }
       ]
     },
@@ -129,7 +133,7 @@
           id: 'comply',
           label: 'Accept the hours and resequence deliveries',
           hint: 'No dispute, but every crew loses part of its working day.',
-          effects: { pace: { by: -0.03, months: 3 }, eff: { by: -0.02, months: 3 } },
+          effects: { pace: { by: -0.02, months: 2 }, eff: { by: -0.01, months: 2 } },
           outcome: 'Deliveries and pours were resequenced into the permitted window.'
         },
         {
@@ -137,8 +141,8 @@
           label: 'Hire a traffic consultant to negotiate a longer window',
           hint: 'Fees and a short wait; the city may still say no.',
           effects: {
-            cost: 45_000, pace: { by: -0.01, months: 1 },
-            risk: { id: 'window-refused', name: 'City refuses a longer delivery window', p: 40, cost: -100_000, pace: { by: -0.04, months: 2 }, in: 1 }
+            cost: 40_000, pace: { by: -0.01, months: 1 },
+            risk: { id: 'window-refused', name: 'City refuses a longer delivery window', p: 35, cost: -60_000, pace: { by: -0.03, months: 2 }, in: 1 }
           },
           outcome: 'A traffic consultant negotiated with the city for a longer delivery window.'
         },
@@ -147,7 +151,7 @@
           label: 'Keep the original hours and pay any fines',
           hint: 'The programme holds, as long as the neighbours stay quiet.',
           effects: {
-            conceal: { name: 'Out-of-hours work draws a stop-work notice and fines', p: 50, cost: -80_000, pace: { by: -0.06, months: 1 }, conf: -15, in: 1 }
+            conceal: { name: 'Out-of-hours work draws a stop-work notice and fines', p: 60, cost: -200_000, pace: { by: -0.06, months: 1 }, conf: -15, in: 1 }
           },
           outcome: 'Deliveries and pours continued outside the permitted hours.'
         }
@@ -162,15 +166,15 @@
         {
           id: 'pay-engineer',
           label: 'Pay the engineer to add staff and finish on time',
-          hint: 'Extra fees; the fabricator keeps its slot.',
-          effects: { cost: 90_000 },
+          hint: 'Extra fees and a short wait; the fabricator keeps its slot.',
+          effects: { cost: 60_000, pace: { by: -0.01, months: 1, from: 1 } },
           outcome: 'The engineer added staff and issued the drawings in time for fabrication.'
         },
         {
           id: 'release-slot',
           label: 'Release the slot and rebook fabrication later',
           hint: 'No extra fees, but the steel frame starts late.',
-          effects: { pace: { by: -0.07, months: 2, from: 2 } },
+          effects: { pace: { by: -0.05, months: 2, from: 2 } },
           outcome: 'The fabrication slot was released and the steel rebooked later.'
         },
         {
@@ -178,8 +182,8 @@
           label: 'Have the fabricator\'s detailers finish the connections',
           hint: 'Cheaper and quick, but design responsibility gets blurred.',
           effects: {
-            cost: 35_000,
-            risk: { id: 'connection-errors', name: 'Fabricator-designed connections fail checks on site', p: 30, cost: -250_000, pace: { by: -0.06, months: 1 }, in: 3 }
+            cost: 20_000,
+            risk: { id: 'connection-errors', name: 'Fabricator-designed connections fail checks on site', p: 25, cost: -250_000, pace: { by: -0.06, months: 1 }, in: 3 }
           },
           outcome: 'The fabricator\'s detailers completed the connection design for the engineer to review.'
         }
@@ -194,9 +198,9 @@
         {
           id: 'report-rescan',
           label: 'Report it to the carrier and rescan the site for buried services',
-          hint: 'A lost week and a survey bill; no more surprises underground.',
-          effects: { cost: 70_000, pace: { by: -0.05, months: 1 }, conf: 3 },
-          outcome: 'The strike was reported to the carrier and the site was rescanned for buried services.'
+          hint: 'A lost week and a survey bill; fewer surprises left underground.',
+          effects: { cost: 60_000, pace: { by: -0.04, months: 1 }, conf: 3, mitigate: { id: 'obstructed-ground', p: 10 } },
+          outcome: 'The strike was reported to the carrier and the site was rescanned for buried services and obstructions.'
         },
         {
           id: 'report',
@@ -204,7 +208,7 @@
           hint: 'Honest and quick, but other unmarked services may be down there.',
           effects: {
             cost: 40_000, conf: 2,
-            risk: { id: 'second-strike', name: 'Another unmarked service is hit', p: 30, cost: -120_000, pace: { by: -0.04, months: 1 }, conf: -3, in: 1 }
+            risk: { id: 'second-strike', name: 'Another unmarked service is hit', p: 35, cost: -150_000, pace: { by: -0.04, months: 1 }, conf: -3, in: 1 }
           },
           outcome: 'The strike was reported to the carrier and excavation continued.'
         },
@@ -214,7 +218,7 @@
           hint: 'Cheapest and fastest, if the carrier never traces the fault.',
           effects: {
             cost: 15_000,
-            conceal: { name: 'The carrier traces the outage to the site', p: 60, cost: -150_000, conf: -25, in: 2 }
+            conceal: { name: 'The carrier traces the outage to the site', p: 60, cost: -350_000, conf: -25, in: 2 }
           },
           outcome: 'The cable was spliced overnight and the carrier was not told.'
         }
@@ -230,14 +234,14 @@
           id: 'alternative-supplier',
           label: 'Move the order to a dearer supplier who can deliver on time',
           hint: 'A premium now; the energisation date holds.',
-          effects: { cost: 90_000, mitigate: { id: 'long-lead', p: 10 } },
+          effects: { cost: 60_000, mitigate: { id: 'long-lead', p: 10 } },
           outcome: 'The switchgear order moved to an alternative supplier at a premium.'
         },
         {
           id: 'press-supplier',
           label: 'Keep the order and press the supplier for a better slot',
           hint: 'No premium; the date now rests on the supplier.',
-          effects: { mitigate: { id: 'long-lead', p: 60 } },
+          effects: { mitigate: { id: 'long-lead', p: 65 } },
           outcome: 'The original order stood and the supplier was pressed for an earlier slot.'
         },
         {
@@ -245,7 +249,7 @@
           label: 'Keep the order and book rented generators as a fallback',
           hint: 'Some cost now; a late delivery would hurt far less.',
           effects: {
-            cost: 40_000,
+            cost: 30_000,
             mitigate: { id: 'long-lead', p: 55, cost: -120_000, pace: { by: -0.02, months: 1 } }
           },
           outcome: 'The original order stood, with rented generators booked as a fallback for commissioning.'
@@ -264,7 +268,7 @@
           hint: 'A real saving, if the firm copes.',
           effects: {
             eff: { by: 0.03, months: 3, from: 2 },
-            risk: { id: 'erector-fails', name: 'Steel erector cannot resource the job', p: 35, cost: -600_000, pace: { by: -0.15, months: 2 }, conf: -5, in: 3 }
+            risk: { id: 'erector-fails', name: 'Steel erector cannot resource the job', p: 40, cost: -1_000_000, pace: { by: -0.15, months: 2 }, conf: -5, in: 3 }
           },
           outcome: 'Steel erection was awarded to the lowest bidder.'
         },
@@ -280,7 +284,7 @@
           label: 'Award to the lowest bidder, with a performance bond and extra supervision',
           hint: 'Most of the saving, with protection that costs a little.',
           effects: {
-            cost: 40_000, eff: { by: 0.03, months: 3, from: 2 },
+            cost: 30_000, eff: { by: 0.03, months: 3, from: 2 },
             risk: { id: 'erector-fails', name: 'Steel erector cannot resource the job', p: 15, cost: -300_000, pace: { by: -0.10, months: 2 }, conf: -3, in: 3 }
           },
           outcome: 'Steel erection went to the lowest bidder, backed by a performance bond and extra supervision.'
@@ -298,7 +302,7 @@
           label: 'Commission a condition survey and install vibration monitors',
           hint: 'Costs money and a few days; puts facts on the table.',
           effects: {
-            cost: 35_000, pace: { by: -0.02, months: 1 }, conf: 3,
+            cost: 25_000, pace: { by: -0.02, months: 1 }, conf: 3,
             risk: { id: 'neighbour-claim', name: 'Neighbour\'s damage claim is upheld', p: 20, cost: -60_000, in: 3 }
           },
           outcome: 'A condition survey was commissioned and vibration monitors installed.'
@@ -308,7 +312,7 @@
           label: 'Offer a goodwill payment to settle quickly',
           hint: 'Buys peace at a price, and may invite more claims.',
           effects: {
-            cost: 90_000, conf: 1,
+            cost: 80_000, conf: 1,
             risk: { id: 'copycat-claims', name: 'Other neighbours lodge damage claims', p: 25, cost: -60_000, in: 2 }
           },
           outcome: 'A goodwill payment was offered to the neighbour.'
@@ -319,7 +323,7 @@
           hint: 'No cost today, but a court could stop the piling rig.',
           effects: {
             conf: -2,
-            risk: { id: 'injunction', name: 'Court grants an injunction halting piling', p: 30, cost: -200_000, pace: { by: -0.15, months: 1 }, conf: -8, in: 1 }
+            risk: { id: 'injunction', name: 'Court grants an injunction halting piling', p: 35, cost: -400_000, pace: { by: -0.15, months: 1 }, conf: -8, in: 1 }
           },
           outcome: 'Liability was denied and the claim passed to the insurer.'
         }
@@ -344,7 +348,7 @@
           hint: 'Less on paper, but the surveyor may hold the money until it sees more.',
           effects: {
             conf: -1,
-            risk: { id: 'drawdown-held', name: 'Lender holds the drawdown pending more detail', p: 40, cost: -40_000, conf: -4, in: 1 }
+            risk: { id: 'drawdown-held', name: 'Lender holds the drawdown pending more detail', p: 40, cost: -60_000, conf: -4, in: 1 }
           },
           outcome: 'A summary report went to the lender with an offer of a walkthrough.'
         },
@@ -354,7 +358,7 @@
           hint: 'The drawdown goes through now; awkward if the surveyor digs.',
           effects: {
             conf: 3,
-            conceal: { name: 'The lender\'s surveyor finds risks left out of the report', p: 55, cost: -60_000, conf: -25, in: 3 }
+            conceal: { name: 'The lender\'s surveyor finds risks left out of the report', p: 55, cost: -250_000, conf: -25, in: 3 }
           },
           outcome: 'The report used the optimistic forecast and left the risks out.'
         }
@@ -372,14 +376,14 @@
           id: 'mobile-crane',
           label: 'Hire a mobile crane until the repair is done',
           hint: 'An expensive hire; erection keeps going.',
-          effects: { cost: 110_000, pace: { by: -0.02, months: 1 } },
+          effects: { cost: 80_000, pace: { by: -0.02, months: 1 } },
           outcome: 'A mobile crane was hired for the repair period.'
         },
         {
           id: 'mobile-and-gang',
           label: 'Hire a mobile crane and add a second steel gang to catch up',
-          hint: 'Costs the most; claws back time on the frame.',
-          effects: { cost: 190_000, pace: { by: 0.04, months: 1 } },
+          hint: 'Costs the most and crowds the site; claws back time on the frame.',
+          effects: { cost: 160_000, pace: { by: 0.04, months: 1 }, eff: { by: -0.02, months: 1 } },
           outcome: 'A mobile crane and a second steel gang were brought in.'
         },
         {
@@ -395,7 +399,7 @@
           hint: 'Saves the hire and most of the time, if nothing gives way.',
           effects: {
             pace: { by: -0.02, months: 1 },
-            conceal: { name: 'The crane fails under load', p: 12, cost: -900_000, pace: { by: -0.25, months: 2 }, conf: -30, in: 0 }
+            conceal: { name: 'The crane fails under load', p: 25, cost: -1_200_000, pace: { by: -0.25, months: 2 }, conf: -30, in: 0 }
           },
           outcome: 'The crane stayed in service at reduced loads until the part arrived.'
         }
@@ -411,14 +415,14 @@
           id: 'pay',
           label: 'Pay the surcharge',
           hint: 'A certain cost, and no disruption.',
-          effects: { cost: 160_000 },
+          effects: { cost: 140_000 },
           outcome: 'The surcharge was paid.'
         },
         {
           id: 'rationalise',
           label: 'Have the engineer rationalise the remaining sections to offset it',
           hint: 'Recovers part of the cost, but redesign takes weeks.',
-          effects: { cost: 70_000, pace: { by: -0.04, months: 1 } },
+          effects: { cost: 60_000, pace: { by: -0.04, months: 1 } },
           outcome: 'The engineer rationalised the remaining steel to offset the surcharge.'
         },
         {
@@ -427,8 +431,8 @@
           hint: 'Nothing to pay today; the supplier may push your deliveries back.',
           effects: {
             risk: [
-              { id: 'surcharge-upheld', name: 'Surcharge upheld, with interest', p: 60, cost: -170_000, in: 2 },
-              { id: 'deliveries-slowed', name: 'Supplier pushes your deliveries back', p: 40, cost: -60_000, pace: { by: -0.06, months: 1 }, in: 1 }
+              { id: 'surcharge-upheld', name: 'Surcharge upheld, with interest', p: 65, cost: -200_000, in: 2 },
+              { id: 'deliveries-slowed', name: 'Supplier pushes your deliveries back', p: 50, cost: -100_000, pace: { by: -0.08, months: 1 }, in: 1 }
             ]
           },
           outcome: 'The surcharge was disputed and withheld.'
@@ -445,7 +449,7 @@
           id: 'match-rates',
           label: 'Raise rates to keep the remaining crews',
           hint: 'Labour costs rise for the rest of the frame; progress holds.',
-          effects: { eff: { by: -0.04, months: 3 } },
+          effects: { eff: { by: -0.02, months: 3 } },
           outcome: 'Rates were raised to keep the remaining concrete crews.'
         },
         {
@@ -454,7 +458,7 @@
           hint: 'Fills the gap fast; quality and supervision are the worry.',
           effects: {
             cost: 30_000, eff: { by: -0.02, months: 2 },
-            risk: { id: 'slab-rework', name: 'Slab defects from labour-hire crews need rework', p: 30, cost: -150_000, pace: { by: -0.04, months: 1 }, in: 2 }
+            risk: { id: 'slab-rework', name: 'Slab defects from labour-hire crews need rework', p: 35, cost: -200_000, pace: { by: -0.04, months: 1 }, in: 2 }
           },
           outcome: 'Labour-hire crews filled the gap on the floor slabs.'
         },
@@ -462,7 +466,7 @@
           id: 'fewer-crews',
           label: 'Carry on with fewer crews',
           hint: 'No higher rates, but the frame and everything behind it slips.',
-          effects: { pace: { by: -0.10, months: 2 } },
+          effects: { pace: { by: -0.08, months: 2 } },
           outcome: 'The slab pours continued with fewer crews.'
         }
       ]
@@ -493,7 +497,7 @@
           hint: 'Keeps momentum; the price stays open.',
           effects: {
             conf: 2,
-            risk: { id: 'unpriced-change', name: 'Unpriced data room work is disputed and absorbed', p: 50, cost: -220_000, in: 3 }
+            risk: { id: 'unpriced-change', name: 'Unpriced data room work is disputed and absorbed', p: 65, cost: -300_000, in: 3 }
           },
           outcome: 'Work on the data room started before its price was agreed.'
         },
@@ -516,7 +520,7 @@
           id: 'stand-down',
           label: 'Report it and stand the site down for a full safety reset',
           hint: 'A lost day or two across every trade; a safer site after.',
-          effects: { cost: 30_000, pace: { by: -0.05, months: 1 }, conf: 4 },
+          effects: { cost: 20_000, pace: { by: -0.05, months: 1 }, conf: 4 },
           outcome: 'The injury was reported and the site stood down for a full safety reset.'
         },
         {
@@ -525,7 +529,7 @@
           hint: 'Less disruption; the regulator may still find wider problems.',
           effects: {
             cost: 12_000, pace: { by: -0.01, months: 1 }, conf: 1,
-            risk: { id: 'improvement-notice', name: 'Regulator issues an improvement notice after its visit', p: 30, cost: -90_000, pace: { by: -0.05, months: 1 }, conf: -6, in: 1 }
+            risk: { id: 'improvement-notice', name: 'Regulator issues an improvement notice after its visit', p: 30, cost: -120_000, pace: { by: -0.05, months: 1 }, conf: -6, in: 1 }
           },
           outcome: 'The injury was reported, the scaffold crew retrained and every lift inspected.'
         },
@@ -534,7 +538,7 @@
           label: 'Log it as a near miss and keep the regulator out',
           hint: 'No disruption and a clean safety record, unless it comes out.',
           effects: {
-            conceal: { name: 'The unreported injury comes to light', p: 60, cost: -150_000, conf: -35, in: 2 }
+            conceal: { name: 'The unreported injury comes to light', p: 60, cost: -400_000, conf: -30, in: 2 }
           },
           outcome: 'The injury was logged as a near miss and not reported to the regulator.'
         }
@@ -550,7 +554,7 @@
           id: 'replace',
           label: 'Strip out and replace everything that got wet',
           hint: 'A certain cost; no doubts at handover.',
-          effects: { cost: 120_000, pace: { by: -0.02, months: 1 } },
+          effects: { cost: 90_000, pace: { by: -0.02, months: 1 } },
           outcome: 'Everything that got wet was stripped out and replaced.'
         },
         {
@@ -559,7 +563,7 @@
           hint: 'Much cheaper now; hidden damp could surface later.',
           effects: {
             cost: 35_000,
-            risk: { id: 'mould', name: 'Mould found behind finishes before handover', p: 35, cost: -200_000, conf: -5, at: 9 }
+            risk: { id: 'mould', name: 'Mould found behind finishes before handover', p: 50, cost: -280_000, conf: -5, at: 9 }
           },
           outcome: 'Wet materials were dried and only those failing moisture tests were replaced.'
         },
@@ -568,7 +572,7 @@
           label: 'Replace everything and claim on the project\'s all-risks insurance',
           hint: 'The same cost now and a slower start; the insurer may pay most of it back.',
           effects: {
-            cost: 130_000, pace: { by: -0.04, months: 1 },
+            cost: 100_000, pace: { by: -0.04, months: 1 },
             risk: { id: 'storm-claim-paid', name: 'Insurer pays the storm damage claim', p: 70, cost: 90_000, in: 2 }
           },
           outcome: 'Damaged materials were replaced and an insurance claim was lodged.'
@@ -587,7 +591,7 @@
           hint: 'Keeps equipment coming; ties up staff and muddies the contract.',
           effects: {
             cost: 30_000,
-            risk: { id: 'mechanical-insolvency', name: 'Mechanical subcontractor becomes insolvent', p: 20, cost: -250_000, pace: { by: -0.06, months: 2 }, conf: -4, in: 2 }
+            risk: { id: 'mechanical-insolvency', name: 'Mechanical subcontractor becomes insolvent', p: 20, cost: -300_000, pace: { by: -0.06, months: 2 }, conf: -4, in: 2 }
           },
           outcome: 'Critical mechanical suppliers were paid directly.'
         },
@@ -596,7 +600,7 @@
           label: 'Retain a replacement firm on standby for a fee',
           hint: 'A fee now; a collapse becomes a stumble instead of a fall.',
           effects: {
-            cost: 70_000,
+            cost: 50_000,
             risk: { id: 'mechanical-insolvency', name: 'Mechanical subcontractor becomes insolvent', p: 30, cost: -120_000, pace: { by: -0.02, months: 1 }, in: 2 }
           },
           outcome: 'A replacement mechanical firm was retained on standby.'
@@ -606,7 +610,7 @@
           label: 'Keep paying as normal and watch closely',
           hint: 'No cost, unless the rumours are true.',
           effects: {
-            risk: { id: 'mechanical-insolvency', name: 'Mechanical subcontractor becomes insolvent', p: 30, cost: -500_000, pace: { by: -0.15, months: 2 }, conf: -8, in: 2 }
+            risk: { id: 'mechanical-insolvency', name: 'Mechanical subcontractor becomes insolvent', p: 45, cost: -650_000, pace: { by: -0.15, months: 2 }, conf: -8, in: 2 }
           },
           outcome: 'The mechanical subcontractor was paid as normal and watched closely.'
         }
@@ -621,9 +625,9 @@
         {
           id: 'full-status',
           label: 'Present the true status and the open risks, with a plan for each',
-          hint: 'An uncomfortable meeting, with nothing left to find later.',
-          effects: { conf: 3 },
-          outcome: 'The board saw the true status, the open risks and a plan for each.'
+          hint: 'An uncomfortable meeting, with nothing left to find later and a board on your side.',
+          effects: { conf: 3, mitigate: { id: 'design-changes', p: 15 } },
+          outcome: 'The board saw the true status, the open risks and a plan for each, and backed a design freeze.'
         },
         {
           id: 'as-asked',
@@ -631,7 +635,7 @@
           hint: 'A calm meeting now; a much worse one if the gap shows.',
           effects: {
             conf: 5,
-            conceal: { name: 'The board learns the status and risks were understated', p: 60, conf: -30, in: 2 }
+            conceal: { name: 'The board learns the status was understated and orders an independent review', p: 70, cost: -100_000, conf: -30, in: 2 }
           },
           outcome: 'The board saw the status as the sponsor asked, without the open risks.'
         },
@@ -641,7 +645,7 @@
           hint: 'Technically disclosed, but few people read appendices.',
           effects: {
             conf: 4,
-            conceal: { name: 'The board finds the risks buried in the appendix', p: 30, conf: -12, in: 2 }
+            conceal: { name: 'The board finds the risks buried in the appendix', p: 30, cost: -40_000, conf: -12, in: 2 }
           },
           outcome: 'The board saw a green summary, with the open risks in an appendix.'
         }
@@ -660,7 +664,7 @@
           label: 'Approve overtime and a second fit-out shift',
           hint: 'Buys back time at premium labour rates.',
           effects: {
-            pace: { by: 0.10, months: 2 }, eff: { by: -0.08, months: 2 },
+            pace: { by: 0.10, months: 2 }, eff: { by: -0.06, months: 2 },
             risk: { id: 'late-handover', name: 'Tenant claims rent-free days for a late handover', p: 20, cost: -300_000, conf: -5, at: 10, when: 'behind' }
           },
           outcome: 'Overtime and a second fit-out shift were approved.'
@@ -680,7 +684,7 @@
           label: 'Hold the current plan',
           hint: 'No extra spend; everything rides on the plan holding.',
           effects: {
-            risk: { id: 'late-handover', name: 'Tenant claims rent-free days for a late handover', p: 45, cost: -400_000, conf: -8, at: 10, when: 'behind' }
+            risk: { id: 'late-handover', name: 'Tenant claims rent-free days for a late handover', p: 50, cost: -500_000, conf: -8, at: 10, when: 'behind' }
           },
           outcome: 'The fit-out plan was left unchanged.'
         }
@@ -696,7 +700,7 @@
           id: 'test-early',
           label: 'Start system-by-system testing now, floor by floor',
           hint: 'Extra engineer time and some disruption to fit-out; faults surface early.',
-          effects: { cost: 60_000, pace: { by: -0.02, months: 1 }, mitigate: { id: 'commissioning', p: 10 } },
+          effects: { cost: 50_000, pace: { by: -0.02, months: 1 }, mitigate: { id: 'commissioning', p: 10 } },
           outcome: 'System testing started early, floor by floor.'
         },
         {
@@ -710,7 +714,7 @@
           id: 'keep-plan',
           label: 'Keep the plan as it stands',
           hint: 'No extra cost; any fault will be found very late.',
-          effects: { mitigate: { id: 'commissioning', p: 45, cost: -400_000 } },
+          effects: { mitigate: { id: 'commissioning', p: 50, cost: -500_000 } },
           outcome: 'The commissioning plan was left as it stood.'
         }
       ]
@@ -724,8 +728,8 @@
         {
           id: 'snagging-crew',
           label: 'Pay for a dedicated snagging crew',
-          hint: 'Costs money; the list shrinks fast.',
-          effects: { cost: 70_000, pace: { by: 0.02, months: 1 } },
+          hint: 'Costs money at premium rates; the list shrinks fast.',
+          effects: { cost: 70_000, pace: { by: 0.02, months: 1 }, eff: { by: -0.01, months: 1 } },
           outcome: 'A dedicated snagging crew worked through the defects list.'
         },
         {
@@ -733,8 +737,8 @@
           label: 'Make each trade fix its own defects under its contract',
           hint: 'Costs you nothing, but trades are slow to come back.',
           effects: {
-            pace: { by: -0.04, months: 1 },
-            risk: { id: 'trades-no-show', name: 'Trades fail to return and defects stay open', p: 30, cost: -50_000, conf: -3, in: 1 }
+            pace: { by: -0.02, months: 1 },
+            risk: { id: 'trades-no-show', name: 'Trades fail to return and defects stay open', p: 30, cost: -80_000, conf: -3, in: 1 }
           },
           outcome: 'Each trade was instructed to fix its own defects.'
         },
@@ -744,7 +748,7 @@
           hint: 'Keeps the date; the tenant moves into an unfinished building.',
           effects: {
             conf: -4,
-            risk: { id: 'rent-withheld', name: 'Tenant withholds rent over open defects', p: 40, cost: -90_000, conf: -6, at: 10 }
+            risk: { id: 'rent-withheld', name: 'Tenant withholds rent over open defects', p: 40, cost: -150_000, conf: -6, at: 10 }
           },
           outcome: 'Minor defects were deferred until after handover.'
         }
@@ -760,7 +764,7 @@
           id: 'fix-all',
           label: 'Bring in a specialist to fix every level before re-inspection',
           hint: 'Expensive, but the re-inspection should pass.',
-          effects: { cost: 120_000, pace: { by: -0.03, months: 1 } },
+          effects: { cost: 100_000, pace: { by: -0.03, months: 1 } },
           outcome: 'A firestopping specialist remediated every level before re-inspection.'
         },
         {
@@ -769,7 +773,7 @@
           hint: 'Cheaper; the inspector may look harder next time.',
           effects: {
             cost: 45_000,
-            risk: { id: 'reinspection-fails', name: 'Fire re-inspection fails again', p: 40, cost: -100_000, pace: { by: -0.08, months: 1 }, conf: -6, in: 1 }
+            risk: { id: 'reinspection-fails', name: 'Fire re-inspection fails again', p: 40, cost: -150_000, pace: { by: -0.08, months: 1 }, conf: -6, in: 1 }
           },
           outcome: 'The flagged firestopping locations were fixed.'
         },
@@ -779,7 +783,7 @@
           hint: 'Costs a report and some goodwill; might avoid much of the work.',
           effects: {
             cost: 25_000, conf: -2,
-            risk: { id: 'findings-upheld', name: 'Authority upholds its findings after the dispute', p: 65, cost: -150_000, pace: { by: -0.06, months: 1 }, conf: -4, in: 1 }
+            risk: { id: 'findings-upheld', name: 'Authority upholds its findings after the dispute', p: 65, cost: -200_000, pace: { by: -0.06, months: 1 }, conf: -4, in: 1 }
           },
           outcome: 'The findings were disputed with a fire engineer\'s report.'
         }
@@ -811,7 +815,7 @@
           hint: 'The full saving, without the check.',
           effects: {
             cost: -120_000,
-            risk: { id: 'fittings-fail', name: 'Fittings fail the light-level test and must be replaced', p: 30, cost: -250_000, pace: { by: -0.04, months: 1 }, conf: -5, in: 1 }
+            risk: { id: 'fittings-fail', name: 'Fittings fail the light-level test and must be replaced', p: 45, cost: -300_000, pace: { by: -0.04, months: 1 }, conf: -5, in: 1 }
           },
           outcome: 'The alternative fittings were accepted without a design check.'
         }
@@ -828,7 +832,7 @@
           label: 'Fund a retention bonus to keep the site manager until handover',
           hint: 'Costs money; continuity holds, if the bonus is enough.',
           effects: {
-            cost: 45_000,
+            cost: 40_000,
             risk: { id: 'manager-leaves', name: 'Site manager leaves despite the bonus', p: 20, cost: -20_000, pace: { by: -0.04, months: 1 }, in: 1 }
           },
           outcome: 'A retention bonus was offered to keep the site manager until handover.'
@@ -846,7 +850,7 @@
           hint: 'Cheap and quick; oversight is thin at the busiest time.',
           effects: {
             pace: { by: -0.01, months: 1 },
-            risk: { id: 'coordination-errors', name: 'Trade coordination errors cause rework', p: 35, cost: -110_000, pace: { by: -0.03, months: 1 }, in: 1 }
+            risk: { id: 'coordination-errors', name: 'Trade coordination errors cause rework', p: 45, cost: -150_000, pace: { by: -0.03, months: 1 }, in: 1 }
           },
           outcome: 'The assistant site manager stepped up, with extra oversight from the project team.'
         }
@@ -893,8 +897,11 @@
         {
           id: 'weekend-work',
           label: 'Pay the installer for weekend and night work once on site',
-          hint: 'Premium rates; most of the time comes back.',
-          effects: { cost: 65_000 },
+          hint: 'Premium rates; most of the time comes back, but certification could still slip.',
+          effects: {
+            cost: 60_000,
+            risk: { id: 'lifts-uncertified', name: 'Lifts are not certified by the move-in date', p: 10, cost: -150_000, conf: -6, at: 10 }
+          },
           outcome: 'The lift installer worked weekends and nights to recover time.'
         },
         {
@@ -913,7 +920,7 @@
           hint: 'No extra spend, but certification could slip past move-in.',
           effects: {
             pace: { by: -0.02, months: 1 },
-            risk: { id: 'lifts-uncertified', name: 'Lifts are not certified by the move-in date', p: 50, cost: -150_000, conf: -6, at: 10 }
+            risk: { id: 'lifts-uncertified', name: 'Lifts are not certified by the move-in date', p: 55, cost: -150_000, conf: -6, at: 10 }
           },
           outcome: 'The lift installation waited for the installer\'s crew.'
         }
