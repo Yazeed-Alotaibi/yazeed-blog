@@ -349,15 +349,21 @@ A new chart kind that `exportData` does not know about is caught by
 ## Tests
 
 `node tests/run.js` is the complete dependency-free gate. It loads `index.html`
-once and runs sixteen suites against that single parse: modular assembly,
+once and runs seventeen suites against that single parse: modular assembly,
 the feature manifest, instrument families, the formula baseline, deliberate
 edge classes, chart specs, stylesheet integrity, colour contrast, redirect
 integrity, published-count drift, guarded Earned Schedule vectors (which skip
 until a card with `id: 'earned-schedule'` exists, then activate themselves),
 calculator-page line endings, the project workspace, prerender freshness,
-per-calculator page generation, and spreadsheet export. `tests/run.js` lists
-them; each suite file is still directly runnable on its own for debugging — it
-re-parses the page itself when run standalone.
+per-calculator page generation, spreadsheet export, and the simulation engine.
+`tests/run.js` lists them; each suite file is still directly runnable on its
+own for debugging — it re-parses the page itself when run standalone.
+
+The simulation engine is the DOM-free project-management game under
+`src/game/` (seeded random numbers, the event deck, the engine), not yet
+shipped on any page. `tests/game.js` holds its EVM and EMV formulas to parity
+with the live calculators and plays a few hundred seeded runs with bots;
+`node tests/game.js --report` prints the grade distributions per bot.
 
 `tests/contrast.js` converts the OKLCH tokens in
 `src/site/styles/command-deck.css` to sRGB and checks every text/background
