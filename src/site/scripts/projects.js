@@ -565,6 +565,8 @@ var PM_PROJECTS = (function () {
     STATE_SCHEMA: STATE_SCHEMA,
     PROJECT_SCHEMA: PROJECT_SCHEMA,
     VERSION: VERSION,
+    MAX_IMPORT_BYTES: MAX_IMPORT_BYTES,
+    MAX_IMPORT_ROWS: MAX_IMPORT_ROWS,
     emptyState: emptyState,
     loadState: loadState,
     makeId: makeId,

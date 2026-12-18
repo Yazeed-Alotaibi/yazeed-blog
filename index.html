@@ -10494,6 +10494,8 @@ var PM_PROJECTS = (function () {
     STATE_SCHEMA: STATE_SCHEMA,
     PROJECT_SCHEMA: PROJECT_SCHEMA,
     VERSION: VERSION,
+    MAX_IMPORT_BYTES: MAX_IMPORT_BYTES,
+    MAX_IMPORT_ROWS: MAX_IMPORT_ROWS,
     emptyState: emptyState,
     loadState: loadState,
     makeId: makeId,
@@ -11432,8 +11434,12 @@ var PM_PROJECTS = (function () {
     importError('');
     status.textContent = '';
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      importError('The file is larger than 2 MB. Choose a smaller CSV or JSON file.', 'file');
+    /* Checked before reading, so an oversized file is never loaded at all. The
+       limit is the engine's, so the two checks cannot drift apart. */
+    if (file.size > projectEngine.MAX_IMPORT_BYTES) {
+      importError('The file is larger than ' +
+        Math.round(projectEngine.MAX_IMPORT_BYTES / (1024 * 1024)) +
+        ' MB. Choose a smaller CSV or JSON file.', 'file');
       return;
     }
     status.textContent = 'Checking ' + file.name + '…';
