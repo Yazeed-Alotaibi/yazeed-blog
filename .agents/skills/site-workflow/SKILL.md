@@ -12,10 +12,13 @@ fall out of step with their source, and a page that describes a calculator
 which no longer works that way is the failure this workflow prevents.
 
 `AGENTS.md` at the repository root is the source of truth for everything
-else — the hard constraints, the design language, the export internals. Read
+else — the technology policy, the design language, the export internals. Read
 it before changing how anything works. This file is only the loop.
 
 ## The one command
+
+Install the simulation build packages with `npm ci --prefix src/game` on a
+fresh checkout or after the game lockfile changes.
 
 ```bash
 node tools/check.js
@@ -28,10 +31,11 @@ It runs the release pipeline in dependency order:
    registry and its atomic scaffolding contract.
 3. `tools/calcpage.js --all` — regenerates every per-calculator page from the
    assembled homepage.
-4. `tools/sitemap.js` — regenerates the URL inventory from the page manifest.
-5. `tools/prerender.js` — rewrites the static mirror inside `index.html`,
+4. `tools/gamepage.js` — builds the static React simulation from `src/game/`.
+5. `tools/sitemap.js` — regenerates the URL inventory from the page manifest.
+6. `tools/prerender.js` — rewrites the static mirror inside `index.html`,
    including the desk's link to each generated page.
-6. `tests/run.js` — runs the complete dependency-free suite.
+7. `tests/run.js` — runs all suites, including the simulation page checks.
 
 Run it after **any** change under `src/` or `content/`. Running the steps out of order fails the suite on work you
 have already done; skipping one fails it on work you have not.
@@ -46,8 +50,7 @@ else's branch, or your own work immediately before publishing.
 
 ## What the tests cannot see
 
-A green suite is **not** evidence that the site works. Two gaps are known and
-deliberate, because closing either would mean adding a dependency:
+The current suite has two gaps that need a rendered or application-level check:
 
 - **No chart is ever drawn.** The chart builders are pure functions returning
   spec objects, and that is where coverage stops. CSS or a layout measurement
@@ -159,18 +162,9 @@ worktrees.
   that edits a calculator but not its regenerated page is a broken commit,
   even though the suite passes on the tree you are standing in.
 
-## What you may not do
+## Technology choices
 
-These are constraints, not preferences. Breaking one breaks the site's
-premise. `AGENTS.md` carries the full list; these are the ones this loop
-touches most:
-
-- No build step at serve time, no bundler, no framework. The dependency-free
-  commit-time assembler is part of the repository workflow.
-- No npm dependencies. These tools run on a bare `node`.
-- No third-party request other than the named Google Analytics tag. No CDN,
-  no hosted font, no embed.
-- Every published page is self-contained: modular authoring sources are inlined
-  into CSS `<style>` and JavaScript `<script>` blocks before commit.
-- Shipped code follows the browser baseline in `AGENTS.md`. Preserve an existing
-  module's style unless intentionally modernising that whole module.
+Follow the technology policy in `AGENTS.md`. Choose frameworks, dependencies,
+and third-party services by their contribution to quality and performance.
+The existing static pages use the commit-time assembler and generators in this
+workflow.

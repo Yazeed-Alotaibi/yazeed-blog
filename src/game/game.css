@@ -1,0 +1,213 @@
+/* The simulation shares the desk's type, surfaces and interaction colours.
+   The dark header plots cumulative planned and earned work by review month. */
+:root {
+  --trace: oklch(.83 .105 219);
+  --on-accent: var(--sheet);
+  --inset: clamp(1.25rem, 3.8vw, 2.5rem);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1rem/1.55 var(--body);
+}
+h1, h2, h3, figure, p, dl, dd, ul, ol { margin: 0; }
+ul, ol { list-style: none; padding: 0; }
+main {
+  margin: clamp(1rem, 5vh, 4rem) auto;
+  width: min(64rem, 94%);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: clip;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+header, .workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+}
+header {
+  align-items: center;
+  background: var(--strip);
+  color: var(--strip-ink);
+}
+.masthead, .plan, .task, .readings, .log { padding: var(--inset); }
+.masthead { padding-block: 1.75rem; }
+.masthead p { color: inherit; }
+.line, .brand, .progress, .ledger div, .plan figcaption, .axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.brand, .phase, .eyebrow, .seed, .plan, .axis, .register span {
+  font: 500 .75rem/1.4 var(--mono);
+}
+.brand, .phase, .eyebrow { text-transform: uppercase; letter-spacing: .09em; }
+.line, .terms, .verdict { flex-wrap: wrap; }
+.brand svg, .seed b, h1 span { color: var(--trace); }
+.seed { overflow-wrap: anywhere; }
+.seed b { letter-spacing: .06em; }
+h1 {
+  font: 700 2.4rem/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -.012em;
+}
+h1 span { font-size: .73em; }
+.charter h1 { margin: 1.5rem 0 .45rem; font-size: clamp(3.75rem, 7vw, 5rem); }
+.masthead .line + .line { align-items: baseline; margin-top: 1.25rem; }
+.steps { display: flex; gap: 4px; margin-top: .9rem; }
+.steps span { height: 5px; background: var(--strip-grid); flex: 1; }
+.steps .done { background: var(--strip-ink); }
+.steps .current { background: var(--trace); }
+.plan { padding-block: 1.375rem; }
+.plan svg { display: block; width: 100%; margin: .45rem 0 .2rem; fill: var(--strip-ink); }
+.plan polyline, .plan path { fill: none; stroke-width: 1.5; stroke: var(--strip-ink); }
+.plan .grid { stroke: var(--strip-grid); stroke-width: 1; }
+.plan .earned { stroke: var(--trace); stroke-width: 2.6; }
+.plan figcaption span + span { color: var(--trace); }
+.axis { font-size: .6875rem; }
+
+h2 { font-size: clamp(1.5rem, 2.75vw, 1.95rem); line-height: 1.15; letter-spacing: -.03em; }
+h2:focus { outline: none; }
+h3, .verdict strong { font-size: 1.1rem; line-height: 1.3; }
+p { color: var(--ink-2); }
+.task > p:not(.eyebrow), .note { margin-top: .85rem; }
+.eyebrow { color: var(--accent); margin-bottom: .75rem; }
+h3.eyebrow { margin-top: var(--space-6); }
+.note { color: var(--ink-2); font-size: .875rem; }
+.note b, dd, .progress b, .settled b, .verdict b { font-family: var(--mono); font-weight: 600; }
+.terms { display: flex; gap: clamp(1.5rem, 4vw, 3rem); margin-block: 1.6rem; }
+dt { color: var(--ink-2); font-size: .875rem; }
+.terms dd { font-size: 1.4rem; }
+button, summary {
+  cursor: pointer;
+  min-height: 48px;
+  font: 600 .95rem/1.35 var(--body);
+  color: var(--ink);
+  touch-action: manipulation;
+}
+button {
+  border: 1px solid var(--rule-2);
+  background: var(--sheet);
+  padding: .875rem 1rem;
+  border-radius: 6px;
+}
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  width: 100%;
+}
+.primary svg { flex: none; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.actions .primary { flex: 1 1 13rem; }
+.actions button { flex: 1 1 auto; }
+.responses { display: grid; gap: .75rem; }
+.responses button {
+  display: flex;
+  align-items: baseline;
+  gap: .85rem;
+  text-align: left;
+}
+.responses small {
+  display: block;
+  color: var(--ink-2);
+  margin-top: .35rem;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.letter {
+  font: 600 .875rem/1.7rem var(--mono);
+  flex: 0 0 1.7rem;
+  text-align: center;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+@media (hover: hover) {
+  button:not(.primary):hover { background: var(--accent-soft); border-color: var(--accent); }
+  .primary:hover { background: var(--ink); border-color: var(--ink); }
+  summary:hover { color: var(--accent); }
+}
+button:active { transform: translateY(1px); }
+
+.readings { background: var(--sheet-sunk); border-left: 1px solid var(--rule); }
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(45%, 8.5rem)), 1fr));
+  gap: 1.25rem .75rem;
+}
+.gauges div { display: flex; flex-direction: column; justify-content: space-between; }
+.gauges dt { font-size: .8125rem; line-height: 1.35; }
+.gauges dd { font-size: clamp(1.25rem, 2.4vw, 1.65rem); letter-spacing: -.04em; }
+.gauges small { font-size: .8125rem; color: var(--ink-2); }
+.progress { margin-top: 1rem; flex-wrap: wrap; font-size: .8125rem; }
+.register { border-top: 1px solid var(--rule-2); margin-top: 1.25rem; }
+.register summary { padding-block: .9rem; }
+.register span { float: right; color: var(--ink-2); }
+.register li { font-size: .875rem; line-height: 1.45; border-top: 1px solid var(--rule); padding: .75rem 0; }
+.register li div { margin-top: .25rem; font: 500 .75rem/1.6 var(--mono); color: var(--ink-2); }
+
+.reason { padding: .75rem; border-left: 3px solid var(--bad); background: var(--bad-soft); color: var(--ink); }
+.ledger { margin: 1.125rem 0 1.5rem; }
+.ledger div { border-bottom: 1px solid var(--rule); padding: .55rem 0; flex-wrap: wrap; }
+.settled li {
+  border-left: 2px solid var(--rule-2);
+  padding-left: .875rem;
+  font-size: .875rem;
+  color: var(--ink-2);
+  margin-top: .75rem;
+}
+.settled li span { display: block; color: var(--ink); }
+.settled + .primary { margin-top: 1.5rem; }
+.verdict { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+.verdict b { padding: .4rem .8rem; color: var(--strip-ink); background: var(--strip); font-size: 2.5rem; line-height: 1.2; }
+.log { border-top: 1px solid var(--rule); }
+.log ol > li { display: grid; grid-template-columns: 7rem 1fr; gap: .5rem; border-top: 1px solid var(--rule); padding-top: 1.25rem; margin-top: 1.25rem; }
+.log h3 { margin-bottom: .4rem; }
+.log .note { margin-top: .25rem; }
+
+@media (max-width: 55rem) {
+  main { width: min(100%, 40rem); }
+  header, .workspace { grid-template-columns: minmax(0, 1fr); }
+  .plan { display: none; }
+  .readings { border: 0; border-top: 1px solid var(--rule); }
+  .decision .readings { grid-row: 1; border-bottom: 1px solid var(--rule); }
+  .masthead, .readings { padding-block: 1rem; }
+  .charter .masthead { padding-block: 1.5rem; }
+  .masthead .line + .line { margin-top: .875rem; }
+  h1 { font-size: 1.875rem; }
+  .gauges { gap: .625rem .5rem; }
+  .gauges dt { font-size: .75rem; }
+  .gauges dd { font-size: 1.25rem; line-height: 1.35; }
+  .progress, .register { margin-top: .75rem; }
+  .register summary { padding-block: .8rem; }
+  .readings { padding-bottom: 0; }
+  .register[open] { padding-bottom: 1rem; }
+  .log ol > li { display: block; }
+  .log .eyebrow { display: block; margin-bottom: .5rem; }
+}
+@media (max-width: 40rem) {
+  :root { --inset: min(1.125rem, 5vw); }
+  main { margin: 0 auto; border: 0; border-radius: 0; }
+  .terms { margin-block: 1.25rem; }
+  .responses button { gap: .65rem; padding: .75rem; }
+  .brand, .phase { font-size: .6875rem; }
+}
+@media (max-width: 23rem) {
+  .terms dd { font-size: 1.2rem; }
+  .gauges dd { font-size: 1.1rem; }
+  .brand { letter-spacing: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active { transform: none; }
+}

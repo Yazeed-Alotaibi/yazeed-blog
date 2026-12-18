@@ -2,7 +2,7 @@
 
    The modular authoring sources assemble the self-contained homepage first.
    The manifest then validates every registered feature against that artifact.
-   Calculator pages, sitemap and prerender follow in dependency order, and the
+   Calculator pages, simulation, sitemap and prerender follow in order, and the
    tests read the final committed output last.
 
    Run them in the wrong order and the suite fails on work you have already
@@ -12,15 +12,14 @@
      node tools/check.js              # regenerate, then test
      node tools/check.js --verify     # change nothing; fail if anything is stale
 
-   `--verify` is the read-only form. It asks both generators whether the
+   `--verify` is the read-only form. It asks the generators whether the
    committed output already matches the source, and fails if it does not,
    which is what you want when checking a tree you did not just edit — a
    colleague's branch, a fresh clone, or your own work right before you
    publish. The default form is what you want while working: it writes.
 
-   Adding a dependency to this repository is not allowed, so this shells out
-   to `node` rather than importing a task runner. It needs nothing but the
-   `node` already on your PATH. */
+   The simulation generator uses the packages in src/game. Install them
+   once with `npm ci --prefix src/game`. */
 
 'use strict';
 
@@ -60,6 +59,13 @@ var STEPS = [
     write: ['--all'],
     verify: ['--all', '--check'],
     fix: 'node tools/calcpage.js --all'
+  },
+  {
+    label: 'project management simulation',
+    script: path.join('tools', 'gamepage.js'),
+    write: [],
+    verify: ['--check'],
+    fix: 'node tools/gamepage.js'
   },
   {
     label: 'sitemap',

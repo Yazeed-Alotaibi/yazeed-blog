@@ -15,28 +15,25 @@ On browsers with the Web Locks API, one open tab owns project saving at a time;
 other tabs remain usable for temporary calculations until that writer closes.
 Project saving is disabled when that safety primitive is unavailable.
 
-## The unusual thing about this repository
+## How the site is built
 
-**There is no deployment-time build step.** The committed HTML files at the
-root are the exact bytes a visitor receives. A dependency-free commit-time
-assembler inlines modular source from `src/`; there is still no backend,
-framework, npm package, or CDN.
+The current site serves committed HTML from the repository root. The
+commit-time assembler inlines modular source from `src/`. Frameworks,
+dependencies, and third-party services are allowed when they improve the
+result. See `AGENTS.md` for the quality and performance criteria.
 
-That is a deliberate constraint, and it is the reason the repository looks the
-way it does. Read `AGENTS.md` before changing how anything works.
-
-There are commit-time generators, but nothing builds when a visitor loads a
-page. They assemble `index.html`, copy calculator definitions into standalone
-pages, and produce a static text mirror for search engines. Their output is
-committed. Keeping that output in step with its source is the single
-thing this project's tooling exists to enforce.
+The generators assemble the homepage, produce standalone calculators and a
+static text mirror, and bundle the Hold the Line simulation with React and
+esbuild. The game uses the same local fonts as the desk. All pages run from
+static files.
 
 ## The loop
 
-You need `node` on your PATH. Nothing else — no install step, because there is
-nothing to install.
+Use Node.js 22 or later and npm. Install the game packages once per checkout
+and again whenever `src/game/package-lock.json` changes.
 
 ```bash
+npm ci --prefix src/game
 node tools/check.js
 ```
 
@@ -51,14 +48,17 @@ node tools/check.js --verify    # change nothing; fail if committed output is st
 Then look at the site, because the tests never do:
 
 ```bash
-python -m http.server 4173      # http://localhost:4173
+python3 -m http.server 4173 --bind 127.0.0.1
 ```
+
+Open [Hold the Line](http://127.0.0.1:4173/project-management-simulation.html)
+to play the unlisted simulation. The URL fragment selects the scenario.
+Reloading starts at the charter. The browser keeps only the best grade for
+each scenario and game version, when local storage is available.
 
 ## A green test run does not mean it works
 
-Two gaps are known and deliberate. Closing either would mean adding a
-dependency, which the no-dependencies rule rules out. The manual check is the
-trade.
+The current suite has two gaps that need a rendered or application-level check.
 
 - **No chart is ever drawn.** The chart builders are pure functions returning
   spec objects, and coverage stops there. A CSS rule once zeroed a plot's width
@@ -94,11 +94,11 @@ registry entry without changing shipped output.
 |---|---|
 | `index.html` | Generated, committed artifact: the desk, calculators, and Excel writer |
 | `src/` | Canonical modular authoring source and feature registry |
-| `*.html` (root) | Generated standalone calculator pages, committed and served as-is |
+| `*.html` (root) | Generated standalone calculator and simulation pages, committed and served as-is |
 | `404.html`, `og.png`, `robots.txt`, `sitemap.xml`, `fonts/`, `.htaccess` | The rest of the deployed surface |
 | `content/` | Long-form prose and the page manifest |
 | `tools/` | The commit-time generators, plus `check.js` and `newpage.js` |
-| `tests/` | The dependency-free suite |
+| `tests/` | Node test suites including generated page checks |
 | `docs/`, `design/` | Reference material and design sources |
 | `AGENTS.md` | **The source of truth** for how this project works |
 

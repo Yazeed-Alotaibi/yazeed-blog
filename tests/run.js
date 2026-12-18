@@ -19,7 +19,8 @@ var suites = [
   require('./prerender'),
   require('./pages'),
   require('./export'),
-  require('./game')
+  require('./game'),
+  require('./gamepage')
 ];
 
 function run(pageFile, options) {

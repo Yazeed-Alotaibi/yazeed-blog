@@ -21,6 +21,7 @@ var H = require('./harness');
 
 var ROOT = path.join(__dirname, '..');
 var CSS_FILE = path.join(ROOT, 'src', 'site', 'styles', 'command-deck.css');
+var GAME_CSS_FILE = path.join(ROOT, 'src', 'game', 'game.css');
 
 var TEXT = 4.5;
 
@@ -127,8 +128,18 @@ var RAIL_PAIRS = [
   ['ink-3', 'strip', RAIL_MUTED_OPACITY, 'rail hints (--ink-3 under the muted opacity)']
 ];
 
+var GAME_PAIRS = [
+  ['trace', 'strip', 1, 'seed and work-completed line label'],
+  ['on-accent', 'accent', 1, 'primary action'],
+  ['on-accent', 'ink', 1, 'primary action on hover'],
+  ['ink', 'bad-soft', 1, 'cancellation reason'],
+  ['ink', 'accent-soft', 1, 'response on hover'],
+  ['ink-2', 'accent-soft', 1, 'trade-off hint on hover']
+];
+
 function run() {
   var sets = tokenSets(fs.readFileSync(CSS_FILE, 'utf8'));
+  var gameTokens = declarations(fs.readFileSync(GAME_CSS_FILE, 'utf8'));
 
   H.suite('Colour contrast');
   ['light', 'dark'].forEach(function (scheme) {
@@ -141,6 +152,12 @@ function run() {
       var r = ratio(sets[scheme].rail, pair[0], pair[1], pair[2]);
       var label = pair[2] < 1 ? ' at ' + pair[2] + ' opacity' : '';
       H.check(scheme + ': rail --' + pair[0] + label + ' on --' + pair[1] + ' reaches ' + TEXT + ':1 (' + pair[3] + ')',
+        r >= TEXT, 'measured ' + r.toFixed(2) + ':1');
+    });
+    var game = Object.assign({}, sets[scheme].page, gameTokens);
+    GAME_PAIRS.forEach(function (pair) {
+      var r = ratio(game, pair[0], pair[1], pair[2]);
+      H.check(scheme + ': simulation ' + pair[3] + ' reaches ' + TEXT + ':1',
         r >= TEXT, 'measured ' + r.toFixed(2) + ':1');
     });
   });
