@@ -8,13 +8,18 @@
    chose earlier.
 
    No DOM and no dependencies. Loads as CommonJS under Node and as the
-   global PM_GAME_RNG in a browser. */
+   global PM_GAME_RNG anywhere else. CommonJS is detected by `require` as
+   well as `module`: the test harness's page sandbox defines a bare
+   `module` object, and a page loaded there must still get the global. */
 
 (function (root, factory) {
   'use strict';
   var api = factory();
-  if (typeof module === 'object' && module && module.exports) module.exports = api;
-  else root.PM_GAME_RNG = api;
+  if (typeof module === 'object' && module && module.exports && typeof require === 'function') {
+    module.exports = api;
+  } else {
+    root.PM_GAME_RNG = api;
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
