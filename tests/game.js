@@ -31,14 +31,19 @@ var BOTS = ['careful', 'random', 'short-term', 'reckless'];
 var POINTS = { A: 4, B: 3, C: 2, D: 1, F: 0 };
 var LETTERS = ['A', 'B', 'C', 'D', 'F'];
 
-/* Proposed tuning targets, shown beside the measured numbers by --report.
-   Not enforced yet: they wait for the owner's agreement before any tuning. */
-var PROPOSED_TARGETS = {
-  careful: { A: [45, 70], AB: [75, 100], D: [0, 5], F: [0, 2] },
-  random: { A: [5, 15], AB: [15, 35], F: [10, 25] },
-  'short-term': { A: [0, 5], F: [40, 100] },
-  reckless: { A: [0, 0], F: [75, 100], costCancel: [10, 100] }
+/* Tuning targets agreed with the owner on 2026-12-18, as percent of runs
+   at the default seed count: close to the original feel, not hard, but
+   careful play clearly pays off. `min` and `max` are inclusive; `below`
+   is strict. Enforced by the "tuning targets" suite and printed beside the
+   measured numbers by --report. */
+var TARGETS = {
+  careful: { A: { min: 50, max: 65 }, AB: { min: 65, max: 85 }, D: { below: 3 }, F: { max: 0 } },
+  random: { A: { min: 15, max: 25 }, D: { max: 15 }, F: { below: 5 } },
+  'short-term': { A: { below: 12 }, F: { min: 5, max: 15 } },
+  reckless: { A: { below: 3 }, F: { min: 35, max: 60 }, costCancel: { min: 5 } }
 };
+/* Careful play must beat random play by at least this many points of A+B. */
+var CAREFUL_LEAD_AB = 30;
 
 /* ── Bots ──────────────────────────────────────────────────────────── */
 
@@ -573,8 +578,8 @@ function run(page, options) {
     rep.decisions.length === runs.careful[1].state.month &&
     rep.decisions.every(function (dd) { return typeof dd.outcome === 'string' && dd.outcome.length > 0 && typeof dd.title === 'string'; }));
 
-  /* Difficulty: what each kind of player gets. Targets are proposals until
-     agreed; these checks only hold the ordering that any tuning must keep. */
+  /* Difficulty: what each kind of player gets. The ordering holds at any
+     seed count; the agreed targets are calibrated at the default one. */
   H.suite('difficulty by automated play');
   var dist = {};
   BOTS.forEach(function (bot) { dist[bot] = distribution(runs[bot]); });
@@ -591,12 +596,37 @@ function run(page, options) {
     dist.careful.pct.F < dist.random.pct.F,
     dist.careful.pct.F.toFixed(1) + '% vs ' + dist.random.pct.F.toFixed(1) + '%');
 
+  if (seedCount === SEEDS) {
+    H.suite('tuning targets');
+    Object.keys(TARGETS).forEach(function (bot) {
+      Object.keys(TARGETS[bot]).forEach(function (k) {
+        var measured = dist[bot].pct[k];
+        H.check(bot + ' ' + k + ' is ' + rangeText(TARGETS[bot][k]) + ' percent of runs',
+          inRange(measured, TARGETS[bot][k]), measured.toFixed(1) + '%');
+      });
+    });
+    var lead = dist.careful.pct.AB - dist.random.pct.AB;
+    H.check('careful play beats random play by at least ' + CAREFUL_LEAD_AB + ' points of A+B',
+      lead >= CAREFUL_LEAD_AB, lead.toFixed(1) + ' points');
+  }
+
   if (options.report) printReport(dist, runs, seedCount);
 }
 
 /* ── --report ──────────────────────────────────────────────────────── */
 
-function inRange(value, range) { return value >= range[0] && value <= range[1]; }
+function inRange(value, t) {
+  return (t.min === undefined || value >= t.min) &&
+    (t.max === undefined || value <= t.max) &&
+    (t.below === undefined || value < t.below);
+}
+
+function rangeText(t) {
+  if (t.below !== undefined) return 'under ' + t.below;
+  if (t.min !== undefined && t.max !== undefined) return t.min === t.max ? String(t.min) : t.min + '-' + t.max;
+  if (t.min !== undefined) return 'at least ' + t.min;
+  return t.max === 0 ? '0' : 'at most ' + t.max;
+}
 
 function printReport(dist, runs, seedCount) {
   var lines = [];
@@ -616,15 +646,18 @@ function printReport(dist, runs, seedCount) {
     lines.push(row);
   });
   lines.push('');
-  lines.push('Proposed targets (percent of runs), not yet enforced:');
-  Object.keys(PROPOSED_TARGETS).forEach(function (bot) {
-    var t = PROPOSED_TARGETS[bot];
+  lines.push('Agreed targets (percent of runs)' + (seedCount === SEEDS ? ', enforced:' : ', enforced only at ' + SEEDS + ' seeds:'));
+  Object.keys(TARGETS).forEach(function (bot) {
+    var t = TARGETS[bot];
     var parts = Object.keys(t).map(function (k) {
       var measured = dist[bot].pct[k];
-      return k + ' ' + t[k][0] + '-' + t[k][1] + ' (now ' + measured.toFixed(1) + (inRange(measured, t[k]) ? ', ok)' : ', OFF)');
+      return k + ' ' + rangeText(t[k]) + ' (now ' + measured.toFixed(1) + (inRange(measured, t[k]) ? ', ok)' : ', OFF)');
     });
     lines.push('  ' + (bot + '           ').slice(0, 11) + parts.join('   '));
   });
+  var leadNow = dist.careful.pct.AB - dist.random.pct.AB;
+  lines.push('  careful A+B lead over random: at least ' + CAREFUL_LEAD_AB + ' (now ' + leadNow.toFixed(1) +
+    (leadNow >= CAREFUL_LEAD_AB ? ', ok)' : ', OFF)'));
 
   lines.push('');
   lines.push('What the careful bot picks, per event (share of appearances):');
