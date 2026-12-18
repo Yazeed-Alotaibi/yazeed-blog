@@ -536,9 +536,10 @@ Module guards are the safety model — not one block for everything:
 - **`ErrorDocument`** stays outside both blocks. It is core Apache, not
   `mod_rewrite` or `mod_headers` — it cannot 500 a host that lacks either module.
 
-Inside `mod_headers`, HSTS ramps in stages: start with
-`Strict-Transport-Security: max-age=300` only — no `includeSubDomains` or
-`preload` until the policy has been verified on production traffic. Font files
+Inside `mod_headers`, HSTS ramped in stages — `max-age=300`, then a day, now
+a year (`31536000`). `includeSubDomains` and `preload` stay off until every
+subdomain is confirmed to serve HTTPS; preload is effectively irreversible.
+After a change here, confirm the live value with `curl -I`. Font files
 get a long `Cache-Control` via `<FilesMatch "\.woff2$">`; the woff2 names are
 immutable, so aggressive caching is safe.
 
