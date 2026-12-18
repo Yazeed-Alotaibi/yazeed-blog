@@ -10,6 +10,7 @@ var suites = [
   require('./edge-cases'),
   require('./charts'),
   require('./stylesheet'),
+  require('./contrast'),
   require('./redirects'),
   require('./counts'),
   require('./earned-schedule'),

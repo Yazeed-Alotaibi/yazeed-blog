@@ -30,7 +30,7 @@ The site is a calm project-controls command deck: precise enough for a risk or c
 | Rail text | `--strip-ink` | `oklch(0.94 0.012 250)` | `oklch(0.94 0.012 250)` | Sidebar text and icons |
 | Rail divider | `--strip-grid` | `oklch(0.37 0.05 260 / 0.55)` | `oklch(0.37 0.05 260 / 0.55)` | Sidebar separators |
 
-The indigo accent is a brand and interaction color only. It never communicates a verdict. Every good, watch, and action state includes written status and a positional or symbolic cue, so meaning never depends on color alone. No color literal is used in a CSS rule outside custom-property declarations.
+The blue accent is a brand and interaction color only. It never communicates a verdict. Every good, watch, and action state includes written status and a positional or symbolic cue, so meaning never depends on color alone. No color literal is used in a CSS rule outside custom-property declarations.
 
 Category art direction uses four semantic family tokens: `--family-ink`, `--family-wash`, `--family-rule`, and `--family-pattern`. The seven permitted families are control room, field notebook, survey map, planning wall, drafting table, signal station, and laboratory. They decorate context only and never replace status colors.
 

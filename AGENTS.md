@@ -237,12 +237,18 @@ These are not preferences. Breaking one breaks the site's premise.
 
 ## Design language
 
-The global shell is a project-controls Command Deck styled as a bench of
-calibrated instruments. Light mode is the
-instrument under daylight — putty enamel body, off-white dial faces, engraved
-near-black lettering; dark mode is the same instrument lit from within.
-Structure comes from panel conventions: milled recesses, engraved label plates,
-graduated scales, tabular figures.
+`DESIGN.md` is the source of truth for the palette, type scale, spacing,
+components and accessibility targets; this section only keeps the rules an
+agent most often breaks. The global shell is a project-controls Command Deck:
+a dark navy navigation rail beside a daylight operational canvas, joined by
+the blue Review Lens trace. The earlier "bench" identity (putty enamel,
+indigo) is retired; `src/site/styles/bench.css` still carries its base layer,
+which `command-deck.css` overrides.
+
+- **Contrast is tested.** `tests/contrast.js` checks the token pairs the deck
+  uses. Text inside the navy rail must use the rail's re-scoped ink, never the
+  page's `--ink-2`/`--ink-3` directly, and accent-coloured text never sits on
+  `--strip`.
 
 - **Typefaces.** Big Shoulders Display (headings only — it is condensed and set
   uppercase, so it is wrong for names, small labels, and text fields),
@@ -250,7 +256,7 @@ graduated scales, tabular figures.
 - **Colour.** Defined once as custom properties in `:root`, overridden under
   `@media (prefers-color-scheme: dark)`. Never hardcode a hex value in a rule —
   add a property.
-- **Indigo `--accent` is the brand mark only.** It is never a verdict, so it can
+- **Blue `--accent` is the brand and interaction colour only.** It is never a verdict, so it can
   never be confused with the good/warn/bad scale.
 - **Numbers** are always mono with `font-variant-numeric: tabular-nums`.
 - **Meaning never depends on colour alone.** The hero gauge on `index.html`
@@ -343,15 +349,21 @@ A new chart kind that `exportData` does not know about is caught by
 ## Tests
 
 `node tests/run.js` is the complete dependency-free gate. It loads `index.html`
-once and runs ten suites against that single parse: the formula baseline,
-deliberate edge classes, chart specs, stylesheet integrity, redirect integrity,
-published-count drift, guarded Earned Schedule vectors (which skip until a card
-with `id: 'earned-schedule'` exists, then activate themselves), prerender
-freshness, per-calculator page generation, and spreadsheet export. Each suite
-file (`tests/baseline.js`, `edge-cases.js`, `charts.js`, `stylesheet.js`,
-`redirects.js`, `counts.js`, `earned-schedule.js`, `prerender.js`, `pages.js`,
-`export.js`) is still directly runnable on its own for debugging — it
+once and runs sixteen suites against that single parse: modular assembly,
+the feature manifest, instrument families, the formula baseline, deliberate
+edge classes, chart specs, stylesheet integrity, colour contrast, redirect
+integrity, published-count drift, guarded Earned Schedule vectors (which skip
+until a card with `id: 'earned-schedule'` exists, then activate themselves),
+calculator-page line endings, the project workspace, prerender freshness,
+per-calculator page generation, and spreadsheet export. `tests/run.js` lists
+them; each suite file is still directly runnable on its own for debugging — it
 re-parses the page itself when run standalone.
+
+`tests/contrast.js` converts the OKLCH tokens in
+`src/site/styles/command-deck.css` to sRGB and checks every text/background
+pair the deck uses against 4.5:1, in both schemes, including the navy rail at
+its muted opacities. It needs no browser. It only knows the pairs it lists, so
+a new pairing of tokens belongs in that list.
 
 `tests/baseline.json` records every calculator's output for one set of example
 inputs, so a refactor has to prove it changed nothing. `node tests/baseline.js
