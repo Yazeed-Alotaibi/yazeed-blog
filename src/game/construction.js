@@ -1,0 +1,75 @@
+/* Map earned value onto a four-storey model. These are visual milestones,
+   independent of the engine's cost, scheduling and risk calculations. */
+'use strict';
+
+const clamp = value => Math.max(0, Math.min(1, value));
+const portion = (work, start, end) => clamp((work - start) / (end - start));
+
+function structure(work) {
+  const floors = Array.from({ length: 4 }, (_, i) => ({
+    frame: clamp((work * 100 - 10 - 15 * i) / 15),
+    glass: clamp((work * 100 - 35 - 15 * i) / 15)
+  }));
+  return { foundation: portion(work, 0, .1), floors, roof: portion(work, .8, 1) };
+}
+
+function siteState(game, screen, engine) {
+  const preview = screen === 'charter';
+  const last = screen === 'review' ? game.history.at(-1) : null;
+  const event = screen === 'decision' ? engine.currentEvent(game)?.id : last?.eventId;
+  // Only actual incidents can change the set. Never inspect a future draw or a pending risk.
+  const hit = id => Boolean(last?.settled.some(risk => risk.happened && risk.id === id));
+  const built = preview ? 1 : game.ev / engine.BAC;
+  const planned = preview ? 1 : game.pv / engine.BAC;
+  const stopped = game.status === 'cancelled';
+  const rain = event === 'storm-damage' || hit('wet-weather');
+  const breakdown = hit('concealed-crane-fault');
+  const craneFault = event === 'crane-fault' || breakdown;
+  const choice = last?.responseId;
+  const mobile = ['mobile-crane', 'mobile-and-gang'].includes(choice);
+  const reducedLoad = choice === 'reduced-loads' && !breakdown;
+  const hold = stopped || choice === 'stand-down' || hit('injunction');
+  const water = event === 'groundwater' || hit('excavation-collapse');
+  const delays = [];
+  if (event === 'lift-delay') delays.push('Lift delay');
+  if (choice === 'pause-steel') delays.push('Steelwork paused');
+  if (choice === 'release-slot') delays.push('Fabrication delayed');
+  if (event === 'late-drawings' && !choice) delays.push('Drawings delayed');
+  if ((event === 'switchgear' && choice !== 'alternative-supplier') ||
+      hit('long-lead') || hit('deliveries-slowed')) delays.push('Supply delay');
+  if (hit('lifts-uncertified')) delays.push('Lifts uncertified');
+  if (hit('erector-fails')) delays.push('Crew shortage');
+  const notices = [];
+  if (stopped) notices.push('Work stopped');
+  else if (hold) notices.push('Site stand-down');
+  if (rain) notices.push(event === 'storm-damage' ? 'Storm damage' : 'Wet weather');
+  if (breakdown) notices.push('Crane failure');
+  else if (mobile) notices.push('Mobile crane');
+  else if (reducedLoad) notices.push('Reduced loads');
+  else if (craneFault && !choice) notices.push('Crane fault');
+  if (choice === 'pay-engineer') notices.push('Drawings issued');
+  if (choice === 'alternative-supplier') notices.push('New supplier');
+  notices.push(...delays);
+  if (water) notices.push('Groundwater');
+  const stage = built < .1 ? 'Groundworks' : built < .7 ? 'Rising frame' :
+    built < .95 ? 'Fit-out' : built < 1 ? 'Finishing work' : 'Build complete';
+  return {
+    built, planned, preview, stopped, rain, water, breakdown, craneFault, mobile, reducedLoad, hold,
+    delay: delays.length > 0, lift: event === 'lift-delay' || hit('lifts-uncertified'),
+    from: last ? last.before.ev / engine.BAC : built,
+    notice: preview ? 'Design preview' : notices.join(' · ') || stage
+  };
+}
+
+// Scales are for the graphical indicators only. The figures keep their full range.
+function instrument(kind, value, budget) {
+  if (kind === 'confidence') return clamp(value / 100);
+  if (kind === 'emv') return clamp(Math.abs(value) / (budget * .05));
+  return portion(value, .6, 1.2);
+}
+
+function interpolate(start, end, t) {
+  return t >= 1 ? end : start + (end - start) * t;
+}
+
+module.exports = { siteState, structure, instrument, interpolate };

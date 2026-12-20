@@ -20,7 +20,8 @@ var suites = [
   require('./pages'),
   require('./export'),
   require('./game'),
-  require('./gamepage')
+  require('./gamepage'),
+  require('./construction')
 ];
 
 function run(pageFile, options) {

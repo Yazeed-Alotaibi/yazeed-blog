@@ -1,4 +1,5 @@
-import { money } from './Readings';
+import { money, Reading } from './Readings';
+import { useCountUp } from './motion';
 
 const G = window.PM_GAME;
 const threshold = G.CANCEL.cpi.toFixed(2);
@@ -81,10 +82,12 @@ function Settlements({ risks }) {
   );
 }
 
-export function Review({ titleRef, game, report, onNext }) {
+export function Review({ titleRef, game, report, onNext, animate }) {
+  const t = useCountUp(animate);
   const last = report.decisions.at(-1);
   const visible = last.settled.filter(risk => !risk.hidden || risk.happened);
   const change = last.after.confidence - last.before.confidence;
+  const spent = last.after.ac - last.before.ac;
   return (
     <>
       <p className="eyebrow">Decision outcome</p>
@@ -94,8 +97,14 @@ export function Review({ titleRef, game, report, onNext }) {
       <Cancellation report={report} />
       <p>{last.outcome}</p>
       <dl className="ledger">
-        <div><dt>Direct decision cost</dt><dd>{money(last.cost, true)}</dd></div>
-        <div><dt>Total spent this month</dt><dd>{money(last.after.ac - last.before.ac)}</dd></div>
+        <div>
+          <dt>Direct decision cost</dt>
+          <dd><Reading actual={money(last.cost, true)} display={money(Math.round(t * last.cost), true)} /></dd>
+        </div>
+        <div>
+          <dt>Total spent this month</dt>
+          <dd><Reading actual={money(spent)} display={money(t * spent)} /></dd>
+        </div>
         <div><dt>Confidence change</dt><dd>{change > 0 ? '+' : ''}{change} {Math.abs(change) === 1 ? 'pt' : 'pts'}</dd></div>
       </dl>
       {visible.length > 0 && <h3 className="eyebrow">Risks settled</h3>}

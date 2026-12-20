@@ -1,3 +1,7 @@
+import { instrument, interpolate } from './construction';
+import { useCountUp } from './motion';
+import { Site } from './Site';
+
 const G = window.PM_GAME;
 const dollars = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
@@ -42,7 +46,7 @@ function Plan({ game }) {
   );
 }
 
-export function Header({ game, screen }) {
+export function Header({ game, screen, motion }) {
   const charter = screen === 'charter';
   const month = game.month + (screen === 'decision' ? 1 : 0);
   return (
@@ -69,9 +73,10 @@ export function Header({ game, screen }) {
           <div className="steps" aria-hidden="true">
             {G.PLAN.map((share, i) => <span key={share} className={i < game.month ? 'done' : i < month ? 'current' : ''} />)}
           </div>
+          <Plan game={game} />
         </>}
       </div>
-      <Plan game={game} />
+      <Site key={screen} game={game} screen={screen} motion={motion} />
     </header>
   );
 }
@@ -91,15 +96,44 @@ function Register({ risks }) {
   );
 }
 
-export function Readings({ report }) {
+// Assistive technology gets one stable reading while the display counts.
+export function Reading({ actual, display }) {
+  if (actual === display) return actual;
+  return <>
+    <span className="sr-value">{actual}</span>
+    <span aria-hidden="true">{display}</span>
+  </>;
+}
+
+function Gauge({ kind, label, value, final, format }) {
+  const reading = instrument(kind, value, G.BAC);
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        <Reading actual={format(final)} display={format(value)} />
+        <span className={`track ${kind}`} aria-hidden="true">
+          <i style={{transform: `scaleX(${reading})`}} />
+        </span>
+      </dd>
+    </div>
+  );
+}
+
+export function Readings({ report, animate }) {
   const { gauges: g, openRisks, monthsRun } = report;
+  const t = useCountUp(animate);
+  const before = report.decisions.at(-1)?.before ?? g;
+  const measurement = kind => ({
+    kind, value: interpolate(before[kind], g[kind], t), final: g[kind]
+  });
   return (
     <section className="readings" aria-label="Project status">
       <dl className="gauges">
-        <div><dt>Cost efficiency (CPI)</dt><dd>{costIndex(g.cpi)}</dd></div>
-        <div><dt>Schedule efficiency (SPI)</dt><dd>{g.spi.toFixed(2)}</dd></div>
-        <div><dt>Risk exposure (EMV)</dt><dd>{money(g.emv, true)}</dd></div>
-        <div><dt>Stakeholder confidence</dt><dd>{g.confidence}<small> / 100</small></dd></div>
+        <Gauge {...measurement('cpi')} label="Cost efficiency (CPI)" format={costIndex} />
+        <Gauge {...measurement('spi')} label="Schedule efficiency (SPI)" format={v => v.toFixed(2)} />
+        <Gauge {...measurement('emv')} label="Risk exposure (EMV)" format={v => money(Math.round(v), true)} />
+        <Gauge {...measurement('confidence')} label="Stakeholder confidence" format={v => Math.round(v) + ' / 100'} />
       </dl>
       {monthsRun > 0 && <div className="progress">
         <span>Work completed <b>{g.pctComplete.toFixed(1)}%</b></span>

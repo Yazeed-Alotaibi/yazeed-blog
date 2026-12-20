@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { bestGrade, seedFromHash } from './session';
 import { Header, Readings } from './Readings';
 import { Charter, Decision, Review, Report, DecisionLog } from './Screens';
+import { useMotion } from './motion';
 
 const G = window.PM_GAME;
 
@@ -22,6 +23,7 @@ function App({ seed, onNew }) {
   });
   const { game, screen, best } = view;
   const title = useRef(null);
+  const motion = useMotion();
   const report = G.report(game);
 
   // Each response changes the whole task. Start the new screen at its heading,
@@ -52,15 +54,15 @@ function App({ seed, onNew }) {
 
   return (
     <main className={screen}>
-      <Header game={game} screen={screen} />
+      <Header game={game} screen={screen} motion={motion} />
       <div className="workspace">
         <section className="task" aria-labelledby="task-title">
           {screen === 'charter' && <Charter best={best} onStart={start} />}
           {screen === 'decision' && <Decision titleRef={title} event={G.currentEvent(game)} onChoose={choose} />}
-          {screen === 'review' && <Review titleRef={title} game={game} report={report} onNext={advance} />}
+          {screen === 'review' && <Review titleRef={title} game={game} report={report} onNext={advance} animate={!motion.frozen} />}
           {screen === 'report' && <Report titleRef={title} report={report} best={best} onReplay={start} onNew={onNew} />}
         </section>
-        <Readings key={screen} report={report} />
+        <Readings key={screen} report={report} animate={screen === 'review' && !motion.frozen} />
       </div>
       {screen === 'report' && <DecisionLog decisions={report.decisions} />}
     </main>

@@ -1,0 +1,89 @@
+'use strict';
+const G = require('../src/game/engine');
+const H = require('./harness');
+const TITLE = 'Construction and site events';
+
+function run() {
+  const { siteState, structure, instrument, interpolate } = require('../src/game/construction');
+  const view = (game, screen = 'review') => siteState(game, screen, G);
+  const choose = (game, index = 0) => G.choose(game, G.currentEvent(game).responses.at(index).id);
+  H.suite('Earned and planned work');
+  let s = G.newGame('CRACK');
+  H.eq('charter previews the intended building', view(s, 'charter').built, 1);
+  H.eq('the first review begins on bare ground', view(s, 'decision').built, 0);
+  H.eq('zero work has no frame', structure(0).floors[0].frame, 0);
+  H.eq('four floors at handover', structure(1).floors.length, 4);
+  H.check('glazing follows framing and floors rise in order', Array.from({ length: 101 }, (_, i) =>
+    structure(i / 100).floors.every((floor, n, levels) =>
+      floor.glass >= 0 && floor.glass <= floor.frame && floor.frame <= 1 &&
+      (!n || !floor.frame || levels[n - 1].frame === 1))).every(Boolean));
+  H.check('glazing finished at full value', structure(1).floors.every(f => f.glass === 1));
+  H.eq('the top of the roof is still ahead at half value', structure(.5).roof, 0);
+  H.eq('full value finishes the roof', structure(1).roof, 1);
+  const turns = [];
+  while (!G.isOver(s)) {
+    const before = s;
+    s = choose(s);
+    const scene = view(s);
+    turns.push(s);
+    H.deep('month ' + s.month + ' animates only the work earned this turn',
+      [scene.from, scene.built, scene.planned], [before.ev / G.BAC, s.ev / G.BAC, s.pv / G.BAC]);
+  }
+  H.check('closing an unfinished build preserves the shortfall', view(s, 'report').built < 1);
+  H.eq('next decision starts at the completed level', view(turns[1], 'decision').from, turns[1].ev / G.BAC);
+
+  H.suite('Visible events only');
+  H.check('a future storm stays hidden', !view(turns[2]).rain);
+  H.check('storm appears during decision and review', view(turns[2], 'decision').rain && view(turns[3]).rain);
+  H.check('weather clears next month', !view(turns[3], 'decision').rain);
+  H.check('inspection warning precedes a choice', view(turns[4], 'decision').craneFault);
+  H.check('a mobile crane appears after hire', view(turns[5]).mobile && !view(turns[5]).breakdown);
+  H.check('a risk that misses does not trigger weather', !view(turns[5]).rain);
+  H.check('a realised failure stops the crane', view(choose(turns[4], -1)).breakdown);
+  H.eq('standing down steel crews shows the delay', view(choose(turns[4], 2)).notice, 'Steelwork paused');
+  let delayed = G.newGame('DELAY');
+  while (delayed.month < 3) delayed = choose(delayed);
+  H.check('issuing drawings on time clears the delay',
+    !view(delayed).delay && view(delayed).notice === 'Drawings issued');
+  const noFailure = view(choose(delayed, -1));
+  H.check('reduced loads can keep the crane working if it survives',
+    noFailure.reducedLoad && !noFailure.breakdown && noFailure.notice === 'Reduced loads');
+  H.check('a failed crane can no longer carry reduced loads', !view(choose(turns[4], -1)).reducedLoad);
+  let site = G.newGame('SITE');
+  while (site.month < 3) site = choose(site);
+  H.check('switching suppliers clears the delay', !view(site).delay && view(site).notice === 'New supplier');
+  H.check('a steel crew shortage is not labelled as a late delivery', view(choose(site)).notice.includes('Crew shortage'));
+  H.check('lift delays appear at month eight', view(turns[7]).delay);
+  H.check('a late lift is visibly distinct from a delayed delivery',
+    view(turns[7]).lift && view(turns[6], 'decision').lift && !view(turns[7], 'decision').lift);
+  let finished = G.newGame('STORM');
+  while (!G.isOver(finished)) finished = choose(finished);
+  H.eq('the completed site reflects 100% earned value', view(finished, 'report').notice, 'Build complete');
+  H.check('no incident carries into the final report', !view(s, 'report').delay);
+  let cancelled = G.newGame('QA2093');
+  while (!G.isOver(cancelled)) cancelled = choose(cancelled, 1);
+  H.check('the site stops on cancellation', view(cancelled).stopped && view(cancelled, 'report').stopped);
+  let wet = G.newGame('QA2093');
+  while (wet.month < 6) wet = choose(wet);
+  H.check('a realised weather risk triggers rain independent of event', view(wet).rain);
+  H.check('a concealed miss cannot signal a breakdown',
+    !view({ ...s, history: [{ ...s.history.at(-1), settled: [
+      { id: 'concealed-crane-fault', hidden: true, happened: false }
+    ] }] }).breakdown);
+
+  H.suite('Instrument readings');
+  H.eq('zero confidence empties the scale', instrument('confidence', 0), 0);
+  H.eq('full confidence reaches the end', instrument('confidence', 100), 1);
+  H.check('more negative EMV extends the exposure indicator', instrument('emv', -600000, G.BAC) > instrument('emv', -100000, G.BAC));
+  H.check('outliers cannot overflow the gauge', [0, .6, .9, 1, 2].every(v => instrument('cpi', v) >= 0 && instrument('cpi', v) <= 1));
+  H.eq('financial animation starts at the prior value', interpolate(-375000, 55000, 0), -375000);
+  H.eq('financial animation can cross zero', interpolate(-100, 100, .5), 0);
+  H.eq('financial animation finishes at the exact saved value', interpolate(2136851, .123, 1), .123);
+}
+
+module.exports = { title: TITLE, run };
+if (require.main === module) {
+  H.reset();
+  run();
+  H.report(TITLE);
+}

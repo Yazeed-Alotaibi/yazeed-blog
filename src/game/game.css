@@ -2,6 +2,9 @@
    The dark header plots cumulative planned and earned work by review month. */
 :root {
   --trace: oklch(.83 .105 219);
+  --site-grid: oklch(.72 .09 235 / .10);
+  --site-glow: oklch(.42 .09 244 / .65);
+  --control: oklch(.42 .07 249 / .38);
   --on-accent: var(--sheet);
   --inset: clamp(1.25rem, 3.8vw, 2.5rem);
 }
@@ -15,8 +18,8 @@ body {
 h1, h2, h3, figure, p, dl, dd, ul, ol { margin: 0; }
 ul, ol { list-style: none; padding: 0; }
 main {
-  margin: clamp(1rem, 5vh, 4rem) auto;
-  width: min(64rem, 94%);
+  margin: clamp(1rem, 3vh, 2rem) auto;
+  width: min(68rem, 94%);
   background: var(--sheet);
   border: 1px solid var(--rule);
   border-radius: 10px;
@@ -24,16 +27,18 @@ main {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-header, .workspace {
+.workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
 }
 header {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   align-items: center;
-  background: var(--strip);
+  background: radial-gradient(ellipse 52% 95% at 75% 55%, var(--site-glow), transparent), var(--strip);
   color: var(--strip-ink);
 }
-.masthead, .plan, .task, .readings, .log { padding: var(--inset); }
+.masthead, .task, .readings, .log { padding: var(--inset); }
 .masthead { padding-block: 1.75rem; }
 .masthead p { color: inherit; }
 .line, .brand, .progress, .ledger div, .plan figcaption, .axis {
@@ -62,13 +67,53 @@ h1 span { font-size: .73em; }
 .steps span { height: 5px; background: var(--strip-grid); flex: 1; }
 .steps .done { background: var(--strip-ink); }
 .steps .current { background: var(--trace); }
-.plan { padding-block: 1.375rem; }
+.plan { padding-top: 1.5rem; }
 .plan svg { display: block; width: 100%; margin: .45rem 0 .2rem; fill: var(--strip-ink); }
 .plan polyline, .plan path { fill: none; stroke-width: 1.5; stroke: var(--strip-ink); }
 .plan .grid { stroke: var(--strip-grid); stroke-width: 1; }
 .plan .earned { stroke: var(--trace); stroke-width: 2.6; }
 .plan figcaption span + span { color: var(--trace); }
 .axis { font-size: .6875rem; }
+.site {
+  background-image: linear-gradient(var(--site-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--site-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  padding: .5rem 1.25rem 0;
+}
+.site canvas {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+  aspect-ratio: 560 / 326;
+  margin: 0 auto;
+}
+.site-tools, .site-controls, .site button {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.site-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem;
+  border-top: 1px solid var(--strip-grid);
+  padding: .375rem 0;
+}
+.site-notice { font: 500 .75rem/1.35 var(--mono); color: var(--trace); }
+.site-controls { margin-left: auto; flex-wrap: wrap; }
+.site button {
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: .5rem .75rem;
+  background: var(--control);
+  border-color: var(--strip-grid);
+  color: var(--strip-ink);
+  font-size: .8125rem;
+}
+.site .pause { padding: .5rem; }
+.site button:focus-visible { outline-color: var(--trace); }
 
 h2 { font-size: clamp(1.5rem, 2.75vw, 1.95rem); line-height: 1.15; letter-spacing: -.03em; }
 h2:focus { outline: none; }
@@ -79,6 +124,14 @@ p { color: var(--ink-2); }
 h3.eyebrow { margin-top: var(--space-6); }
 .note { color: var(--ink-2); font-size: .875rem; }
 .note b, dd, .progress b, .settled b, .verdict b { font-family: var(--mono); font-weight: 600; }
+.sr-value {
+  position: absolute;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 .terms { display: flex; gap: clamp(1.5rem, 4vw, 3rem); margin-block: 1.6rem; }
 dt { color: var(--ink-2); font-size: .875rem; }
 .terms dd { font-size: 1.4rem; }
@@ -136,6 +189,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); 
 @media (hover: hover) {
   button:not(.primary):hover { background: var(--accent-soft); border-color: var(--accent); }
   .primary:hover { background: var(--ink); border-color: var(--ink); }
+  .site button:not(.primary):hover { background: var(--strip); border-color: var(--trace); }
   summary:hover { color: var(--accent); }
 }
 button:active { transform: translateY(1px); }
@@ -149,8 +203,41 @@ button:active { transform: translateY(1px); }
 .gauges div { display: flex; flex-direction: column; justify-content: space-between; }
 .gauges dt { font-size: .8125rem; line-height: 1.35; }
 .gauges dd { font-size: clamp(1.25rem, 2.4vw, 1.65rem); letter-spacing: -.04em; }
-.gauges small { font-size: .8125rem; color: var(--ink-2); }
+.track {
+  display: block;
+  position: relative;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--rule);
+  margin-top: .2rem;
+}
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+}
+.track.cpi::after, .track.spi::after {
+  content: "";
+  position: absolute;
+  left: 66.667%;
+  top: -2px;
+  width: 2px;
+  height: 9px;
+  background: var(--ink);
+}
 .progress { margin-top: 1rem; flex-wrap: wrap; font-size: .8125rem; }
+.progress span::before {
+  content: "";
+  display: inline-block;
+  margin-right: .4em;
+  width: .66em;
+  height: .66em;
+  box-sizing: border-box;
+  background: var(--accent);
+}
+.progress span + span::before { background: none; border: 1.5px dashed var(--accent); }
 .register { border-top: 1px solid var(--rule-2); margin-top: 1.25rem; }
 .register summary { padding-block: .9rem; }
 .register span { float: right; color: var(--ink-2); }
@@ -179,12 +266,22 @@ button:active { transform: translateY(1px); }
 @media (max-width: 55rem) {
   main { width: min(100%, 40rem); }
   header, .workspace { grid-template-columns: minmax(0, 1fr); }
+  header { background: radial-gradient(ellipse 85% 50% at 50% 60%, var(--site-glow), transparent), var(--strip); }
+  .site { padding: 0 var(--inset); background-size: 18px 18px; }
+  .site canvas { max-width: 24rem; }
+  .site-tools { padding-block: .25rem; }
+  .site button { font-size: .75rem; padding-inline: .5rem; }
+  .site-notice { font-size: .6875rem; }
+  .site-controls { gap: .375rem; }
   .plan { display: none; }
   .readings { border: 0; border-top: 1px solid var(--rule); }
-  .decision .readings { grid-row: 1; border-bottom: 1px solid var(--rule); }
+  .decision .readings, .review .readings { grid-row: 1; border-bottom: 1px solid var(--rule); }
   .masthead, .readings { padding-block: 1rem; }
-  .charter .masthead { padding-block: 1.5rem; }
-  .masthead .line + .line { margin-top: .875rem; }
+  .masthead { padding-block: .75rem .4rem; }
+  .charter h1 { font-size: 2.85rem; margin: .75rem 0 .25rem; }
+  .masthead p { font-size: .875rem; }
+  .masthead .line + .line { margin-top: .5rem; }
+  .steps { margin-top: .5rem; }
   h1 { font-size: 1.875rem; }
   .gauges { gap: .625rem .5rem; }
   .gauges dt { font-size: .75rem; }
@@ -192,6 +289,7 @@ button:active { transform: translateY(1px); }
   .progress, .register { margin-top: .75rem; }
   .register summary { padding-block: .8rem; }
   .readings { padding-bottom: 0; }
+  .terms { margin-block: 1rem; }
   .register[open] { padding-bottom: 1rem; }
   .log ol > li { display: block; }
   .log .eyebrow { display: block; margin-bottom: .5rem; }
@@ -199,7 +297,9 @@ button:active { transform: translateY(1px); }
 @media (max-width: 40rem) {
   :root { --inset: min(1.125rem, 5vw); }
   main { margin: 0 auto; border: 0; border-radius: 0; }
-  .terms { margin-block: 1.25rem; }
+  .charter .task { padding-block: .875rem; }
+  .charter .eyebrow { margin-bottom: .5rem; }
+  .charter .task > p:not(.eyebrow) { margin-top: .6rem; font-size: .91rem; }
   .responses button { gap: .65rem; padding: .75rem; }
   .brand, .phase { font-size: .6875rem; }
 }
