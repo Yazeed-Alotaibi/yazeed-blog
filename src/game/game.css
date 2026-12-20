@@ -39,7 +39,7 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 }
 .skip:focus { transform: none; }
 #game:focus, #guide:focus { outline: none; }
-noscript { display: block; padding: var(--inset); }
+noscript { display: block; }
 ul, ol { list-style: none; padding: 0; }
 main {
   margin: clamp(1rem, 3vh, 2rem) auto;
@@ -64,7 +64,6 @@ header {
 }
 .masthead, .task, .readings, .log { padding: var(--inset); }
 .masthead { padding-block: 1.75rem; }
-.masthead p { color: inherit; }
 .line, .brand, .progress, .ledger div, .plan figcaption, .axis {
   display: flex;
   align-items: center;
@@ -85,7 +84,15 @@ h1 {
   letter-spacing: -.012em;
 }
 h1 span { font-size: .73em; }
-.charter h1 { margin: 1.5rem 0 .45rem; font-size: clamp(3.75rem, 7vw, 5rem); }
+.charter h1 { margin: 1.5rem 0 0; font-size: clamp(3.75rem, 7vw, 5rem); }
+.charter h1 .game-subtitle {
+  display: block;
+  margin-top: .45rem;
+  color: inherit;
+  font: 400 1rem/1.55 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+}
 .charter-intro {
   display: flex;
   align-items: center;
@@ -420,8 +427,8 @@ button:active { transform: translateY(1px); }
   .decision .readings, .review .readings { grid-row: 1; border-bottom: 1px solid var(--rule); }
   .masthead, .readings { padding-block: 1rem; }
   .masthead { padding-block: .75rem .4rem; }
-  .charter h1 { font-size: 2.85rem; margin: .75rem 0 .25rem; }
-  .masthead p { font-size: .875rem; }
+  .charter h1 { font-size: 2.85rem; margin-top: .75rem; }
+  .charter h1 .game-subtitle { font-size: .875rem; margin-top: .25rem; }
   .masthead .line + .line { margin-top: .5rem; }
   .steps { margin-top: .5rem; }
   h1 { font-size: 1.875rem; }

@@ -97,6 +97,11 @@ function run() {
   H.check('game page matches its sources', page.html.replace(/\r\n/g, '\n') === generator.build());
   H.check('title identifies the simulation',
     page.html.includes('<title>Project Management Simulation Game: Run a 10-Month Build</title>'));
+  const markup = page.html.replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const headings = [...markup.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
+  H.eq('exactly one static h1 outside noscript', headings.length, 1);
+  H.check('the static h1 identifies the project management simulation',
+    /project management simulation/i.test((headings[0]?.[1] || '').replace(/<[^>]+>/g, '')));
   H.check('no remote runtime or stylesheet dependencies',
     !/<script[^>]+src=|<link[^>]+stylesheet/i.test(page.html));
   H.eq('three engine blocks and the React UI', page.blocks.length, 4);
@@ -111,11 +116,19 @@ function run() {
     simulation?.slug + '.html' === FILE && !pages.some(p => p.slug === simulation.slug));
   H.check('canonical page can be indexed', page.html.includes('rel="canonical" href="' + canonical + '"') &&
     !/name="robots"[^>]+noindex/i.test(page.html));
-  H.check('share cards use the site artwork', page.html.includes('property="og:image" content="' + origin + '/og.png"'));
+  const shareImage = origin + '/hold-the-line-og.png';
+  H.check('share cards use the game artwork with descriptive alt text',
+    page.html.includes('property="og:image" content="' + shareImage + '"') &&
+    /property="og:image:alt" content="Hold the Line[^"]+tower crane[^"]+office[^"]+"/i.test(page.html));
+  const card = fs.readFileSync(path.join(__dirname, '..', 'hold-the-line-og.png'));
+  H.deep('the game card is a 1200 by 630 indexed PNG',
+    [card.toString('hex', 0, 8), card.readUInt32BE(16), card.readUInt32BE(20), card[25]],
+    ['89504e470d0a1a0a', 1200, 630, 3]);
   H.check('the markup carries the simulation family', page.html.includes('data-family="drafting-table"'));
   const graph = JSON.parse(page.html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)?.[1] || '{}')['@graph'] || [];
   H.check('structured data identifies the game and its route from the desk',
-    graph.some(n => n['@type'] === 'WebApplication' && n.url === canonical && n.dateModified === simulation?.updated) &&
+    graph.some(n => n['@type'] === 'WebApplication' && n.url === canonical &&
+      n.dateModified === simulation?.updated && n.image === shareImage) &&
     graph.some(n => n['@type'] === 'BreadcrumbList' && n.itemListElement.at(-1).item === canonical));
   const guide = page.html.match(/<article\b[^>]*id="guide"[^>]*>([\s\S]*?)<\/article>/)?.[1] || '';
   const words = guide.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;

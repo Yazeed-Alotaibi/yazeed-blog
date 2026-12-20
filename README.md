@@ -116,7 +116,7 @@ registry entry without changing shipped output.
 | `index.html` | Generated, committed artifact: the desk, calculators, and Excel writer |
 | `src/` | Canonical modular authoring source and feature registry |
 | `*.html` (root) | Generated standalone calculator and simulation pages, committed and served as-is |
-| `404.html`, `og.png`, `robots.txt`, `sitemap.xml`, `fonts/`, `.htaccess` | The rest of the deployed surface |
+| `404.html`, `og.png`, `hold-the-line-og.png`, `robots.txt`, `sitemap.xml`, `fonts/`, `.htaccess` | The rest of the deployed surface |
 | `content/` | Long-form prose and the page manifest |
 | `tools/` | The commit-time generators, plus `check.js` and `newpage.js` |
 | `tests/` | Node test suites including generated page checks |

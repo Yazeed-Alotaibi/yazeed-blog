@@ -58,11 +58,10 @@ export function Header({ game, screen, motion }) {
           <span className="seed">Seed <b>{game.seed}</b></span>
         </div>
         {charter ? <>
-          <h1>Hold the Line</h1>
-          <p>A project management simulation</p>
+          <h1>Hold the Line <span className="game-subtitle">A project management simulation</span></h1>
         </> : <>
           <div className="line">
-            <h1>Month {month} <span>of {G.MONTHS}</span></h1>
+            <h1>Month {month} <span>of {G.MONTHS}</span><span className="sr-value"> · Hold the Line project management simulation</span></h1>
             <span className="phase">{screen === 'report' ? 'Close-out' :
               screen === 'review' ? 'Month end' : 'Progress review'}</span>
           </div>

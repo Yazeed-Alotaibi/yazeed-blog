@@ -13,6 +13,8 @@ const site = 'https://yazeed.blog';
 const { simulation, pages } = require('../content/pages.json');
 const output = path.join(root, simulation.slug + '.html');
 const url = site + '/' + simulation.slug + '.html';
+const shareImage = site + '/hold-the-line-og.png';
+const shareImageAlt = 'Hold the Line project management simulation. A tower crane works above a partially built office, with the remaining work outlined in blue.';
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const escape = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
   .replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -33,7 +35,7 @@ function metadata() {
         '@type': 'WebApplication', name: 'Hold the Line', url, description,
         applicationCategory: 'GameApplication', operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript', inLanguage: 'en', dateModified: updated,
-        image: site + '/og.png', offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }
+        image: shareImage, offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }
       }
     ]
   };
@@ -45,10 +47,10 @@ function metadata() {
   <meta property="og:site_name" content="Calculation Desk">
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
-  <meta property="og:image" content="${site}/og.png">
+  <meta property="og:image" content="${shareImage}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Calculation Desk project controls by Yazeed Alotaibi">
+  <meta property="og:image:alt" content="${escape(shareImageAlt)}">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`;
 }
@@ -134,7 +136,10 @@ function build() {
   <a href="#guide" class="skip" data-jump>Skip to game guide</a>
   <main>
     <div id="game" tabindex="-1">
-      <noscript><h1>Hold the Line</h1><p>Enable JavaScript to play. You can read the guide below without it.</p></noscript>
+      <div class="masthead charter">
+        <h1>Hold the Line <span class="game-subtitle">A project management simulation</span></h1>
+        <noscript><p>Enable JavaScript to play. You can read the guide below without it.</p></noscript>
+      </div>
     </div>
     <article id="guide" tabindex="-1" aria-labelledby="guide-title">
       ${guide}

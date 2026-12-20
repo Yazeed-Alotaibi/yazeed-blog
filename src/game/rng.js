@@ -79,7 +79,7 @@
   }
 
   /* Seeds arrive from a URL hash, so accept loose input and settle on one
-     canonical spelling: upper case, alphabet characters only, capped. An
+     canonical spelling: uppercase A–Z and digits 0–9 only, capped. An
      input with nothing usable left returns null. */
   function normalizeSeed(input) {
     if (input === null || input === undefined) return null;
