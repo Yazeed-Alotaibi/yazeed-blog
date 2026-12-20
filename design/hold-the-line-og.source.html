@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <title>Hold the Line share card</title>
 <link rel="icon" href="data:,">
-<!-- Serve from the repository root and capture at 1200×630, device scale 1. -->
+<!--
+  Serve from the repository root and capture at 1200×630, device scale 1.
+  Update the decoded RGBA SHA-256 after re-rendering and quantising the PNG.
+  Compare the committed PNG and a downloaded live copy with this command so
+  lossless re-encoding by the host does not change the result.
+  ffmpeg -v error -i hold-the-line-og.png -frames:v 1 -pix_fmt rgba -f rawvideo - | sha256sum
+  RGBA SHA-256: 7d775eee5fff42dee9acdf24ad577182cb76700e26545ba5497af9a3b0528051
+-->
 <style>
   @font-face {
     font-family: 'Big Shoulders Display';

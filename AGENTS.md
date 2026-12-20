@@ -616,3 +616,17 @@ If it still lags well past a few minutes, `x-hcdn-cache-status` in the
 response headers separates the two causes: `DYNAMIC` means Hostinger's origin
 itself served those bytes, so the deploy has not landed. A cache status means
 you are looking at a CDN copy and the origin may already be current.
+
+#### Hold the Line share card
+
+After deploying a change to the simulation page or its share artwork:
+
+1. Download the [live PNG](https://yazeed.blog/hold-the-line-og.png). Run the
+   decoded RGBA SHA-256 command on it and compare the result with the reference
+   hash in [the card source](design/hold-the-line-og.source.html). The host can
+   re-encode the PNG while preserving its pixels.
+2. Open the [Bluesky preview response](https://cardyb.bsky.app/v1/extract?url=https%3A%2F%2Fyazeed.blog%2Fproject-management-simulation.html)
+   for the canonical simulation URL. Confirm the title matches the page's
+   `og:title` and the response reports `summary_large_image`. Open the returned
+   `image` URL and confirm it proxies `https://yazeed.blog/hold-the-line-og.png`
+   and loads the 1200×630 Hold the Line card.
