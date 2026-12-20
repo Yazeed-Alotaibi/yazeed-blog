@@ -123,6 +123,92 @@ function run() {
   H.check('simultaneous blockers both remain visible',
     warnings.includes('Lifts uncertified') && warnings.includes('Commissioning failed'));
 
+  H.suite('Milestone camera and frame pacing');
+  const { milestone, camera, nextFrame, home, adjust, frameAt } = require('../src/game/site/camera');
+  H.eq('preview has no transition', milestone(view(G.newGame('X'), 'charter')), null);
+  H.eq('no rerun on next decision', milestone(view(turns[4], 'decision')), null);
+  H.eq('a milestone requires earned progress', milestone({from: .09, built: .099, planned: .11}), null);
+  H.eq('reach the foundation exactly', milestone({from: .08, built: .1}), 'Foundation');
+  H.eq('a crossing plays once', milestone({from: .1, built: .12}), null);
+  H.eq('show the last stage earned in a large jump', milestone({from: .21, built: .73}), 'Topped out');
+  H.eq('no celebration during a shutdown', milestone({from: .3, built: .6, hold: true}), null);
+  H.eq('failed handover is never celebrated', milestone(view(blocked)), null);
+  H.check('saved turns earn the same milestones on replay', turns.every(game =>
+    milestone(view(game)) === milestone(replay(game, game.month))));
+  const review = view(turns[2]);
+  const cue = milestone(review);
+  H.check('saved review triggers a shot', !!cue);
+  H.eq('manual orbit cannot rewind growth mid-shot',
+    frameAt(review,700,null).work, frameAt(review,700,cue).work);
+  H.eq('time-lapse settles before the next month', frameAt(review,1400,cue).work, review.built);
+  H.check('a dry stop-work notice needs no idle frames', !frameAt(view(halted),1400,null).moving);
+  H.check('a wet stop-work notice keeps the rain moving', frameAt({...view(halted),rain:true},1400,null).moving);
+  H.check('cancellation stops even the rain', !frameAt({...view(cancelled),rain:true},1400,null).moving);
+  const angle = adjust(home, .5, .2, .4);
+  H.check('dragging leaves the default camera unchanged', angle.yaw !== home.yaw && angle.zoom > home.zoom);
+  H.check('bounded pitch and zoom', adjust(home, 1, 50, 20).pitch < Math.PI/2 &&
+    adjust(home, 1, -50, -20).zoom === 1 && adjust(home, 0, 0, 100).zoom <= 3);
+  H.deep('the shot starts at the selected angle', camera(angle, 'Foundation', 0), angle);
+  H.check('the shot arcs in for the work', camera(home, 'Topped out', .5).zoom > 1);
+  H.deep('the shot settles back on the selected angle', camera(angle, 'Topped out', 1), angle);
+  H.deep('no camera motion between milestones', camera(angle, null, .3), angle);
+  for (const hz of [30, 60, 90, 120, 144]) {
+    let count = 0, next = 0;
+    for (let i=0; i<hz*5; i++) {
+      const now = 1000*i/hz;
+      const due = nextFrame(now, next);
+      if (due !== null) { count++; next = due; }
+    }
+    H.eq(hz + ' Hz display schedules up to 60 draws per second', count, Math.min(60,hz)*5);
+  }
+  H.check('a stall does not build up a backlog', nextFrame(5010, 16) > 5010);
+
+  H.suite('3D site geometry');
+  const { geometry, rig, stride, groups } = require('../src/game/site/mesh');
+  const { landscape } = require('../src/game/site/landscape');
+  const { building } = require('../src/game/site/building');
+  const { equipment } = require('../src/game/site/equipment');
+  const mesh = geometry();
+  mesh.box(0,0,0,4,5,6,'#ffffff');
+  H.eq('a box shares vertices within each face',mesh.vertices.length/stride,24);
+  H.eq('six faces reference twelve triangles',mesh.indices.length,36);
+  const { matrices, pose } = rig();
+  const position = (id,x,y,z) => [0,1,2].map(n => {
+    const k = id*16+n;
+    return matrices[k]*x+matrices[k+4]*y+matrices[k+8]*z+matrices[k+12];
+  });
+  pose(1,[2,3,4],[5,0,0],Math.PI/2,[1,1,3],Math.PI/2);
+  H.deep('the boom tilts about the cab before slewing', position(1,2,3,6).map(Math.round),[7,9,4]);
+  for (const [label,scene] of [
+    ['excavation',view(turns[0])], ['storm',view(turns[3])],
+    ['mobile crane',view(turns[5])], ['stalled lift',view(turns[7])],
+    ['handed over',view(finished,'report')], ['closed site',view(cancelled)]
+  ]) {
+    mesh.reset();
+    landscape(mesh,scene,false);
+    const grow = building(mesh,scene,false);
+    const move = equipment(mesh,scene);
+    const vertices = mesh.vertices;
+    const complete = vertices.length > 0 && vertices.length % stride === 0 &&
+      mesh.indices.length % 3 === 0 && mesh.indices.every(index => index < vertices.length/stride);
+    H.check(label + ' produces complete, finite triangles', complete && vertices.every(Number.isFinite));
+    const present = new Set();
+    for (let i=9; i<vertices.length; i+=stride) present.add(vertices[i]);
+    H.check(label + ' uses only valid part indices', [...present].every(id => Number.isInteger(id) && id>=0 && id<groups));
+    grow(scene.built,pose);
+    move(1,scene.built,pose);
+    H.check(label + ' has finite transforms', matrices.every(Number.isFinite));
+    H.eq(label + ' keeps the mast fixed on the left', matrices[1*16+12], -106);
+    H.eq(label + ' removes the tower only at full value', matrices[1*16+15] === 0, scene.built === 1);
+    H.eq(label + ' includes the stalled lift only when applicable', present.has(12), scene.lift);
+    H.eq(label + ' raises the slab from the excavation', Math.round(position(24,0,0,6)[2]*100),
+      Math.round((-5+11*structure(scene.built).foundation)*100));
+  }
+  mesh.reset();
+  building(mesh,view(finished,'report'),true);
+  H.check('the full design remains visible at handover with no solid walls',
+    mesh.vertices.length > 0 && mesh.vertices.every((value,i) => i%stride !== 10 || value === 2));
+
   H.suite('Instrument readings');
   H.eq('zero confidence empties the scale', instrument('confidence', 0), 0);
   H.eq('full confidence reaches the end', instrument('confidence', 100), 1);

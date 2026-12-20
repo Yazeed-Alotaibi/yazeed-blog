@@ -60,6 +60,16 @@ calculators. The URL fragment selects the scenario. Reloading returns to the
 charter. When local storage is available, the game keeps the best grade for
 each scenario and game version.
 
+Drag the 3D site to orbit the build. Expand it for tilt, rotation, zoom and
+reset controls. With a camera button focused, use the arrows, plus, minus
+and Home. Blueprint shows the full design. Watch build replays the earned
+milestones at close-out. Pausing motion or enabling reduced motion keeps
+manual camera controls available.
+
+The site targets 60 draws per second on the reference phone. WebGL 2 draws
+the scene locally. A 2D illustration keeps the game playable if WebGL is
+unavailable or its context is lost.
+
 Try [the crane scenario](http://127.0.0.1:4173/project-management-simulation.html#CRACK)
 with `ACACCD` for the first six months to hire a mobile crane. On a replay,
 use `ACACCC` to see the crane fail. Each seed keeps its answer order.

@@ -72,7 +72,7 @@ export function Header({ game, screen, motion }) {
           <Plan game={game} />
         </>}
       </div>
-      <Site key={screen} game={game} screen={screen} motion={motion} />
+      <Site game={game} screen={screen} motion={motion} />
     </header>
   );
 }

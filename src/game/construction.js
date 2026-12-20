@@ -72,7 +72,7 @@ function siteState(game, screen, engine) {
     built < .95 ? 'Fit-out' : built < 1 ? 'Finishing work' : 'Build complete';
   return {
     built, planned, preview, stopped, rain, water, breakdown, craneFault, mobile, reducedLoad, hold,
-    delay: delays.length > 0, lift: event === 'lift-delay' || uncertified,
+    blocked: blockers.length > 0, delay: delays.length > 0, lift: event === 'lift-delay' || uncertified,
     from: last ? last.before.ev / engine.BAC : built,
     notice: preview ? 'Design preview' : notices.join(' · ') || stage
   };
