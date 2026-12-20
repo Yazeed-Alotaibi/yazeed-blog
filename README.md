@@ -51,6 +51,9 @@ Then look at the site, because the tests never do:
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
+The project targets high-end phones. Use the Galaxy S24 Ultra as the
+reference device when measuring Hold the Line performance.
+
 Open [Hold the Line](http://127.0.0.1:4173/project-management-simulation.html)
 from the homepage or the earned value, expected monetary value and float
 calculators. The URL fragment selects the scenario. Reloading returns to the

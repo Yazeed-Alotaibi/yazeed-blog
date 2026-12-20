@@ -216,7 +216,12 @@ the prerender mirror on `index.html`. One without the other is a regression.
   requirements, including correctness, accessibility, mobile usability,
   reliability, loading speed, and interaction latency. Where a choice could
   materially affect performance, compare it with the existing approach on a
-  representative mobile browser and network.
+  representative high-end phone and network.
+- **High-end phones are the sole performance target.** Use the Galaxy S24
+  Ultra as the reference device for Hold the Line. Judge loading, interaction
+  latency and animation smoothness on flagship hardware. Treat slower devices
+  and CPU-limited emulation as optional diagnostics. Keep responsive layouts,
+  accessibility and reduced-motion support across viewport sizes.
 - **Frameworks and tooling are allowed.** Use libraries, package managers,
   shared assets, build tooling, or server-side code wherever they improve
   the result. The current static pages use `tools/assemble.js` and the page
