@@ -21,6 +21,20 @@ function adjust(view, yaw, pitch = 0, zoom = 0) {
   };
 }
 
+// A browser can send several small pointer moves before it starts a page
+// pan. Wait for a clear sideways gesture and ignore vertical drift after it.
+function dragCamera(point, x, y, width, turn) {
+  const dx = x - point.x;
+  const dy = y - point.y;
+  if (point.touch && !point.orbit) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return point;
+    if (Math.abs(dy) >= Math.abs(dx)) return null;
+  }
+  const scale = Math.PI / width;
+  turn(-dx*scale, point.touch ? 0 : dy*scale*.55);
+  return { ...point, x, y, orbit: true };
+}
+
 // A rising frame reads best against the sky, a slab or roof from above.
 // Ease both ends back into the player's chosen orbit without a camera cut.
 function camera(view, cue, t) {
@@ -53,4 +67,4 @@ function nextFrame(now, next) {
   return (now - next >= step ? now : next) + step;
 }
 
-module.exports = { home, milestone, adjust, camera, nextFrame, frameAt, replayStep };
+module.exports = { home, milestone, adjust, dragCamera, camera, nextFrame, frameAt, replayStep };

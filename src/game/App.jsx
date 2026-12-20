@@ -4,6 +4,7 @@ import { bestGrade, resolveFragment } from './session';
 import { Header, Readings } from './Readings';
 import { Charter, Decision, Review, Report, DecisionLog } from './Screens';
 import { useMotion } from './motion';
+import { enterTask } from './task-focus';
 
 const G = window.PM_GAME;
 
@@ -26,11 +27,10 @@ function App({ seed, onNew }) {
   const motion = useMotion();
   const report = G.report(game);
 
-  // Each response changes the whole task. Start the new screen at its heading,
-  // even when a short phone had to scroll to the last response.
+  // Check motion only on entry. Toggling pause must not reposition a screen.
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-    if (screen !== 'charter') title.current.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (title.current) return enterTask(title.current, screen === 'review' && !motion.frozen);
   }, [screen]);
 
   function start() {

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { siteState } from './construction';
 import { stage } from './site/render';
-import { replayStep } from './site/camera';
+import { dragCamera, replayStep } from './site/camera';
 
 const G = window.PM_GAME;
 
@@ -36,7 +36,7 @@ function OrbitTools({ turn }) {
   }
   return (
     <div className="orbit" role="group" aria-label="3D camera" aria-describedby="orbit-hint" onKeyDown={shortcut}>
-      <span id="orbit-hint">Drag to orbit<span className="sr-value"> or use the arrow keys.
+      <span id="orbit-hint">Swipe sideways to orbit<span className="sr-value"> or use the arrow keys.
         Use plus or minus to zoom and Home to reset the view.</span></span>
       {[controls.slice(0,4), controls.slice(4)].map(group => (
         <div key={group[0][0]}>
@@ -60,7 +60,7 @@ export function Site({ game, screen, motion }) {
   const drag = useRef(null);
   const [flat, setFlat] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [blueprint, setBlueprint] = useState(false);
   const [replay, setReplay] = useState(null);
   const [caption, setCaption] = useState(null);
@@ -71,7 +71,6 @@ export function Site({ game, screen, motion }) {
     setPrevious(screen);
     setBlueprint(false);
     setReplay(null);
-    if (screen === 'decision' && !game.month) setExpanded(false);
   }
   const index = screen === 'report' ? replay : null;
   const scene = useMemo(() => sceneAt(game, screen, index), [game, screen, index]);
@@ -102,15 +101,15 @@ export function Site({ game, screen, motion }) {
   function begin(event) {
     if (flat || !event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    drag.current = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      touch: event.pointerType === 'touch', orbit: false
+    };
   }
   function move(event) {
     const point = drag.current;
     if (event.pointerId !== point?.id) return;
-    const scale = Math.PI/event.currentTarget.clientWidth;
-    turn((point.x-event.clientX)*scale, (event.clientY-point.y)*scale*.55);
-    point.x = event.clientX;
-    point.y = event.clientY;
+    drag.current = dragCamera(point, event.clientX, event.clientY, event.currentTarget.clientWidth, turn);
   }
 
   const size = expanded ? ' expanded explore' : blueprint ? ' expanded' : '';

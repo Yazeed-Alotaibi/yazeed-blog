@@ -60,9 +60,11 @@ calculators. The URL fragment selects the scenario. Reloading returns to the
 charter. When local storage is available, the game keeps the best grade for
 each scenario and game version.
 
-Drag the 3D site to orbit the build. Expand it for tilt, rotation, zoom and
-reset controls. With a camera button focused, use the arrows, plus, minus
-and Home. Blueprint shows the full design. Watch build replays the earned
+The 3D site opens enlarged. Swipe sideways to orbit and vertically to scroll.
+Use the camera controls to tilt or zoom.
+The corner button changes the view size for the rest of the run.
+With a camera button focused, use the arrows, plus, minus and Home.
+Blueprint shows the full design. Watch build replays the earned
 milestones at close-out. Pausing motion or enabling reduced motion keeps
 manual camera controls available.
 

@@ -124,7 +124,7 @@ function run() {
     warnings.includes('Lifts uncertified') && warnings.includes('Commissioning failed'));
 
   H.suite('Milestone camera and frame pacing');
-  const { milestone, camera, nextFrame, home, adjust, frameAt } = require('../src/game/site/camera');
+  const { milestone, camera, nextFrame, home, adjust, frameAt, dragCamera } = require('../src/game/site/camera');
   H.eq('preview has no transition', milestone(view(G.newGame('X'), 'charter')), null);
   H.eq('no rerun on next decision', milestone(view(turns[4], 'decision')), null);
   H.eq('a milestone requires earned progress', milestone({from: .09, built: .099, planned: .11}), null);
@@ -162,6 +162,22 @@ function run() {
     H.eq(hz + ' Hz display schedules up to 60 draws per second', count, Math.min(60,hz)*5);
   }
   H.check('a stall does not build up a backlog', nextFrame(5010, 16) > 5010);
+
+  H.suite('Camera drag and phone scrolling');
+  const moves = [];
+  const move = (point,x,y) => dragCamera(point,x,y,300,(yaw,pitch) => moves.push([yaw,pitch]));
+  const touch = { x: 100, y: 120, touch: true };
+  const still = move(touch,103,116);
+  H.deep('initial drift waits for a direction', still, touch);
+  H.eq('an upward swipe hands the gesture to the page', move(still,104,75), null);
+  H.eq('a downward swipe also scrolls the page', move(touch,98,160), null);
+  H.eq('touch scrolling never updates the camera', moves.length, 0);
+  const orbit = move(touch,150,122);
+  move(orbit,154,132);
+  H.check('a sideways swipe orbits and ignores tilt jitter',
+    moves.length === 2 && moves.every(([yaw,pitch]) => yaw < 0 && pitch === 0));
+  move({ ...touch, touch: false },125,140);
+  H.check('mouse drags can still tilt and orbit', moves[2][0] < 0 && moves[2][1] > 0);
 
   H.suite('3D site geometry');
   const { geometry, rig, stride, groups } = require('../src/game/site/mesh');

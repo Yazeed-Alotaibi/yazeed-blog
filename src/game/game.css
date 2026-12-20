@@ -150,7 +150,7 @@ h1 span { font-size: .73em; }
 .site-drawing { position: relative; }
 .site:not(.flat) canvas { cursor: grab; touch-action: pan-y pinch-zoom; }
 .site:not(.flat) canvas:active { cursor: grabbing; }
-.site.explore:not(.flat) canvas { aspect-ratio: 1.28; touch-action: pinch-zoom; }
+.site.explore:not(.flat) canvas { aspect-ratio: 1.28; }
 .site .site-zoom {
   position: absolute;
   top: .25rem;

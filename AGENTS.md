@@ -375,8 +375,12 @@ in that order, then a production bundle of React and `src/game/App.jsx`.
 grades, navigation and analytics configuration. Keep the 400–600 word guide
 in the static markup below the game and end it with the analytics disclosure.
 `tests/construction.js` checks the site model, effects, camera timing, mesh
-transforms and readings. In a foreground browser, expand the 3D site and
-check drag, tilt, zoom, reset and blueprint. Check pause and reduced motion.
+transforms and readings. In a foreground browser, check that the 3D site opens
+enlarged and keeps the selected size across months. Check drag, tilt, zoom,
+reset, blueprint, pause and reduced motion. On short screens, verify that
+vertical swipes scroll over the model and horizontal swipes rotate it.
+Check that an offscreen outcome comes into view after the milestone unless
+the player has already scrolled or interacted with a control.
 Use `#CRACK` with `ACACCDDACA` to compare the five milestone shots with
 Watch build at close-out. Verify the 2D fallback with WebGL unavailable.
 Exercise the React flow in a browser. Answer order is seeded. On `#QA2093`,

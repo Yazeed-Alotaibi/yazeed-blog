@@ -47,6 +47,50 @@ function run() {
   host.localStorage.setItem = () => { throw new Error('quota'); };
   H.eq('failed writes do not promise a saved grade', bestGrade(host, scenario, 'D'), null);
 
+  H.suite('Mobile task navigation');
+  const { enterTask } = require('../src/game/task-focus');
+  function visit(bottom, animated = true) {
+    const doc = new EventTarget();
+    const browser = new EventTarget();
+    const actions = [];
+    let finish;
+    doc.defaultView = Object.assign(browser, {
+      innerHeight: 640, visualViewport: { offsetTop: 0, height: 581 }, scrollY: 0,
+      setTimeout(fn) { finish = fn; },
+      clearTimeout() { finish = null; },
+      matchMedia() { return { matches: false }; }
+    });
+    const dispose = enterTask({
+      ownerDocument: doc,
+      getBoundingClientRect: () => ({ bottom }),
+      focus() { actions.push('focus'); },
+      scrollIntoView(options) { actions.push(options.behavior); }
+    },animated);
+    return { doc, browser, actions, dispose, finish: () => finish?.() };
+  }
+  H.deep('an on-screen outcome receives focus without scrolling', visit(550).actions, ['focus']);
+  H.deep('an offscreen decision or still review is revealed immediately',
+    visit(610,false).actions, ['focus','instant']);
+  const review = visit(810);
+  H.deep('the enlarged site stays in view during construction', review.actions, []);
+  review.finish();
+  H.deep('completion reveals the outcome', review.actions, ['focus','smooth']);
+  for (const event of ['pointerdown','keydown','focusin','wheel']) {
+    const manual = visit(820);
+    manual.doc.dispatchEvent(new Event(event));
+    manual.finish();
+    H.deep(event + ' takes priority over automatic scrolling', manual.actions, []);
+  }
+  const scrolled = visit(820);
+  scrolled.browser.scrollY = 70;
+  scrolled.browser.dispatchEvent(new Event('scroll'));
+  scrolled.finish();
+  H.deep('manual scrolling cancels the reveal', scrolled.actions, []);
+  const previous = visit(820);
+  previous.dispose();
+  previous.finish();
+  H.deep('leaving a review cancels its pending focus', previous.actions, []);
+
   H.suite('Standalone game artifact');
   const generator = require('../tools/gamepage');
   const page = H.loadPage(FILE);
