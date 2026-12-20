@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { formatReading, instrument, interpolate } from './construction';
 import { useCountUp } from './motion';
 import { Site } from './Site';
@@ -117,6 +118,7 @@ function Gauge({ kind, label, value, final, format }) {
 
 export function Readings({ report, animate }) {
   const { gauges: g, openRisks, monthsRun } = report;
+  const [expanded, setExpanded] = useState(false);
   const t = useCountUp(animate);
   const before = report.decisions.at(-1)?.before ?? g;
   const measurement = kind => ({
@@ -124,17 +126,24 @@ export function Readings({ report, animate }) {
   });
   return (
     <section className="readings" aria-label="Project status">
-      <dl className="gauges">
-        <Gauge {...measurement('cpi')} label="Cost efficiency (CPI)" format={v => formatReading(v, costLimits)} />
-        <Gauge {...measurement('spi')} label="Schedule efficiency (SPI)" format={v => formatReading(v, gradeLimits)} />
-        <Gauge {...measurement('emv')} label="Risk exposure (EMV)" format={v => money(Math.round(v), true)} />
-        <Gauge {...measurement('confidence')} label="Stakeholder confidence" format={v => Math.round(v) + ' / 100'} />
-      </dl>
-      {monthsRun > 0 && <div className="progress">
-        <span>Work completed <b>{formatReading(g.pctComplete, progressLimits, 1)}%</b></span>
-        <span>Planned <b>{Math.round(g.pv / g.bac * 100)}%</b></span>
-      </div>}
-      <Register risks={openRisks} />
+      <button className="status-toggle" type="button" aria-expanded={expanded}
+        aria-controls="status-details" onClick={() => setExpanded(!expanded)}>
+        <span>Project status</span>
+        <span>{openRisks.length} open {openRisks.length === 1 ? 'risk' : 'risks'}</span>
+      </button>
+      <div id="status-details">
+        <dl className="gauges">
+          <Gauge {...measurement('cpi')} label="Cost efficiency (CPI)" format={v => formatReading(v, costLimits)} />
+          <Gauge {...measurement('spi')} label="Schedule efficiency (SPI)" format={v => formatReading(v, gradeLimits)} />
+          <Gauge {...measurement('emv')} label="Risk exposure (EMV)" format={v => money(Math.round(v), true)} />
+          <Gauge {...measurement('confidence')} label="Stakeholder confidence" format={v => Math.round(v) + ' / 100'} />
+        </dl>
+        {monthsRun > 0 && <div className="progress">
+          <span>Work completed <b>{formatReading(g.pctComplete, progressLimits, 1)}%</b></span>
+          <span>Planned <b>{Math.round(g.pv / g.bac * 100)}%</b></span>
+        </div>}
+        <Register risks={openRisks} />
+      </div>
     </section>
   );
 }

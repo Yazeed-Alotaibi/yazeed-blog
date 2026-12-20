@@ -14,6 +14,14 @@ function seedFromHash(hash, rng) {
   return rng.makeSeed(() => crypto.getRandomValues(entropy)[0] / 2 ** 32);
 }
 
+// Match the two literal section IDs before normalizing scenario codes.
+function resolveFragment(hash, rng, currentSeed) {
+  if (hash === '#guide' || hash === '#game') {
+    return { seed: currentSeed || seedFromHash('', rng), target: hash.slice(1) };
+  }
+  return { seed: seedFromHash(hash, rng), target: null };
+}
+
 // Supplying a grade records a finished run. Return only a verified local best.
 function bestGrade(host, { version, seed }, grade) {
   const key = `hold-the-line.v${version}.${seed}`;
@@ -29,4 +37,4 @@ function bestGrade(host, { version, seed }, grade) {
   }
 }
 
-module.exports = { seedFromHash, bestGrade };
+module.exports = { seedFromHash, resolveFragment, bestGrade };

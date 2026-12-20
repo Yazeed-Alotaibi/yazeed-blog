@@ -58,8 +58,8 @@ charter. When local storage is available, the game keeps the best grade for
 each scenario and game version.
 
 Try [the crane scenario](http://127.0.0.1:4173/project-management-simulation.html#CRACK)
-with the first choice each month. Replay it and change month six to the
-last choice. The report shows how a crane failure affected the project.
+with `ACACCD` for the first six months to hire a mobile crane. On a replay,
+use `ACACCC` to see the crane fail. Each seed keeps its answer order.
 The simulation loads the site analytics tag only on the canonical origin.
 
 ## A green test run does not mean it works

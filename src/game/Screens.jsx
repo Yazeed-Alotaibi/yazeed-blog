@@ -41,14 +41,14 @@ export function Charter({ best, onStart }) {
   );
 }
 
-export function Decision({ titleRef, event, onChoose }) {
+export function Decision({ titleRef, event, choices, onChoose }) {
   return (
     <>
       <h2 id="task-title" ref={titleRef} tabIndex={-1}>{event.title}</h2>
       <p>{event.brief}</p>
       <h3 className="eyebrow">Choose a response</h3>
       <div className="responses">
-        {event.responses.map((response, i) => (
+        {choices.map((response, i) => (
           <button type="button" key={response.id} onClick={() => onChoose(response.id)}>
             <span className="letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
             <span>{response.label}<small>{response.hint}</small></span>
@@ -127,6 +127,14 @@ export function Report({ titleRef, report, best, onReplay, onNew }) {
         <div><strong>{grade.label}</strong><p>{monthsRun} of {G.MONTHS} months played</p></div>
       </div>
       <Cancellation report={report} />
+      {grade.blockers.length > 0 && (
+        <p className="reason"><strong>Handover on hold.</strong> {grade.blockers.join('. ')}.
+          {' '}Earned work alone cannot clear these checks.</p>
+      )}
+      {grade.safety.length > 0 && (
+        <p className="reason"><strong>Safety breach.</strong> {grade.safety.join('. ')}.
+          {' '}The highest possible grade is C, even if the breach goes undetected.</p>
+      )}
       <dl className="ledger">
         <div><dt>Total spent</dt><dd>{money(gauges.ac)}</dd></div>
         <div><dt>Earned value</dt><dd>{money(gauges.ev)}</dd></div>

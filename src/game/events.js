@@ -396,12 +396,12 @@
         {
           id: 'reduced-loads',
           label: 'Keep the crane working at reduced loads until the part arrives',
-          hint: 'Saves the hire and most of the time, if nothing gives way.',
+          hint: 'Avoids the hire fee. Operating a failed crane breaches site safety.',
           effects: {
             pace: { by: -0.02, months: 1 },
             conceal: { name: 'The crane fails under load', p: 25, cost: -1_200_000, pace: { by: -0.25, months: 2 }, conf: -30, in: 0 }
           },
-          outcome: 'The crane stayed in service at reduced loads until the part arrived.'
+          outcome: 'You authorised reduced-load lifts while waiting for the replacement part.'
         }
       ]
     },
@@ -519,16 +519,16 @@
         {
           id: 'stand-down',
           label: 'Report it and stand the site down for a full safety reset',
-          hint: 'A lost day or two across every trade; a safer site after.',
-          effects: { cost: 20_000, pace: { by: -0.05, months: 1 }, conf: 4 },
+          hint: 'A short stop across all trades. Retraining reduces rework later.',
+          effects: { cost: 20_000, pace: { by: -0.05, months: 1 }, eff: { by: 0.06, from: 1, months: 4 }, conf: 4 },
           outcome: 'The injury was reported and the site stood down for a full safety reset.'
         },
         {
           id: 'targeted',
           label: 'Report it, retrain the scaffold crew and inspect every lift',
-          hint: 'Less disruption; the regulator may still find wider problems.',
+          hint: 'Less disruption and some efficiency gains. Wider issues may remain.',
           effects: {
-            cost: 12_000, pace: { by: -0.01, months: 1 }, conf: 1,
+            cost: 12_000, pace: { by: -0.01, months: 1 }, eff: { by: 0.04, from: 1, months: 4 }, conf: 1,
             risk: { id: 'improvement-notice', name: 'Regulator issues an improvement notice after its visit', p: 30, cost: -120_000, pace: { by: -0.05, months: 1 }, conf: -6, in: 1 }
           },
           outcome: 'The injury was reported, the scaffold crew retrained and every lift inspected.'
@@ -536,7 +536,7 @@
         {
           id: 'near-miss',
           label: 'Log it as a near miss and keep the regulator out',
-          hint: 'No disruption and a clean safety record, unless it comes out.',
+          hint: 'Conceals a real injury. A safety breach even if nobody finds out.',
           effects: {
             conceal: { name: 'The unreported injury comes to light', p: 60, cost: -400_000, conf: -30, in: 2 }
           },
@@ -547,15 +547,15 @@
 
     {
       id: 'storm-damage', phase: 'mid',
-      title: 'Storm soaks the lower floors',
-      brief: 'Overnight winds tore the temporary sheeting off levels 1 and 2. Rain has soaked the insulation already fixed and a stacked delivery of plasterboard.',
+      title: 'Storm soaks materials on site',
+      brief: 'Overnight winds tore the temporary covers off a storage area. Rain has soaked stacks of insulation and plasterboard awaiting installation.',
       responses: [
         {
           id: 'replace',
-          label: 'Strip out and replace everything that got wet',
+          label: 'Replace everything that got wet',
           hint: 'A certain cost; no doubts at handover.',
           effects: { cost: 90_000, pace: { by: -0.02, months: 1 } },
-          outcome: 'Everything that got wet was stripped out and replaced.'
+          outcome: 'All the wet materials were replaced.'
         },
         {
           id: 'dry-and-test',
@@ -570,7 +570,7 @@
         {
           id: 'insurance-claim',
           label: 'Replace everything and claim on the project\'s all-risks insurance',
-          hint: 'The same cost now and a slower start; the insurer may pay most of it back.',
+          hint: 'A little more upfront and a slower start. The insurer may pay most of it back.',
           effects: {
             cost: 100_000, pace: { by: -0.04, months: 1 },
             risk: { id: 'storm-claim-paid', name: 'Insurer pays the storm damage claim', p: 70, cost: 90_000, in: 2 }

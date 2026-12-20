@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { bestGrade, seedFromHash } from './session';
+import { bestGrade, resolveFragment } from './session';
 import { Header, Readings } from './Readings';
 import { Charter, Decision, Review, Report, DecisionLog } from './Screens';
 import { useMotion } from './motion';
@@ -58,7 +58,7 @@ function App({ seed, onNew }) {
       <div className="workspace">
         <section className="task" aria-labelledby="task-title">
           {screen === 'charter' && <Charter best={best} onStart={start} />}
-          {screen === 'decision' && <Decision titleRef={title} event={G.currentEvent(game)} onChoose={choose} />}
+          {screen === 'decision' && <Decision titleRef={title} event={G.currentEvent(game)} choices={G.choices(game)} onChoose={choose} />}
           {screen === 'review' && <Review titleRef={title} game={game} report={report} onNext={advance} animate={!motion.frozen} />}
           {screen === 'report' && <Report titleRef={title} report={report} best={best} onReplay={start} onNew={onNew} />}
         </section>
@@ -70,22 +70,37 @@ function App({ seed, onNew }) {
 }
 
 const root = createRoot(document.getElementById('game'));
-// The URL fragment is the scenario code. Moving between the guide and the
-// game must not replace it or discard an in-progress decision.
+let currentSeed;
+
+function jumpTo(target) {
+  target.focus({ preventScroll: true });
+  target.scrollIntoView();
+}
+
+// Ordinary clicks keep the scenario URL intact. Let the browser open a
+// separate tab or window when requested.
 document.addEventListener('click', event => {
   const link = event.target.closest('a[data-jump]');
-  if (!link || event.defaultPrevented) return;
+  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const target = document.getElementById(link.hash.slice(1));
   if (!target) return;
   event.preventDefault();
-  target.focus({ preventScroll: true });
-  target.scrollIntoView();
+  jumpTo(target);
 });
 
-function showCharter(hash) {
-  const seed = seedFromHash(hash, window.PM_GAME_RNG);
-  if (location.hash !== '#' + seed) history.replaceState(null, '', '#' + seed);
-  root.render(<App key={seed} seed={seed} onNew={() => showCharter('')} />);
+function Page({ seed, target }) {
+  // Run after the charter has mounted and reset its scroll position.
+  useLayoutEffect(() => {
+    if (target) jumpTo(document.getElementById(target));
+  });
+  return <App key={seed} seed={seed} onNew={() => navigate('')} />;
 }
-window.addEventListener('hashchange', () => showCharter(location.hash));
-showCharter(location.hash);
+
+function navigate(hash) {
+  const { seed, target } = resolveFragment(hash, window.PM_GAME_RNG, currentSeed);
+  currentSeed = seed;
+  if (location.hash !== '#' + seed) history.replaceState(null, '', '#' + seed);
+  root.render(<Page seed={seed} target={target} />);
+}
+window.addEventListener('hashchange', () => navigate(location.hash));
+navigate(location.hash);

@@ -573,6 +573,72 @@ function run(page, options) {
   H.eq('finished with confidence nearly gone is a D', finished(0.97, 0.97, 20, 0.95), 'D');
   H.eq('a cancelled project is an F', finished(0.97, 0.97, 60, 0.95, 'cancelled'), 'F');
 
+  H.suite('Safety, handover and replay');
+  function scenario(seed, overrides) {
+    var state = G.newGame(seed);
+    while (!G.isOver(state)) {
+      var event = G.currentEvent(state);
+      state = G.choose(state, overrides[event.id] || event.responses[0].id);
+    }
+    return state;
+  }
+  function closeOut(seed, overrides) { return G.report(scenario(seed, overrides)); }
+  var unsafe = closeOut('X3', { 'scaffold-fall': 'near-miss', 'crane-fault': 'reduced-loads' });
+  H.eq('undetected safety breaches cannot earn A or B', unsafe.grade.letter, 'C');
+  H.deep('identify both unsafe decisions even when the concealed risks miss',
+    unsafe.grade.safety, ['Injury recorded as a near miss', 'Failed crane kept in service']);
+  H.eq('operating a failed crane alone prevents an A', closeOut('X18', { 'crane-fault': 'reduced-loads' }).grade.letter, 'C');
+  H.eq('concealing an injury alone prevents an A', closeOut('X10', { 'scaffold-fall': 'near-miss' }).grade.letter, 'C');
+  H.deep('failed fire re-inspection stays on the report',
+    closeOut('X19', { firestopping: 'fix-flagged' }).grade.blockers, ['Fire re-inspection failed']);
+  H.deep('an unsuccessful fire inspection dispute blocks handover',
+    closeOut('X7', { firestopping: 'dispute-findings' }).grade.blockers, ['Fire inspection findings upheld']);
+  ['stand-down', 'targeted'].forEach(function (response, i) {
+    var state = scenario('X3', { 'scaffold-fall': response });
+    var improved = i ? 1.04 : 1.06;
+    H.deep(response + ' training benefits start next month and expire after four months',
+      state.history.slice(3, 9).map(function (turn) { return turn.work.eff; }),
+      [1, improved, improved, improved, improved, 1]);
+  });
+  H.check('saved grades from the previous rules stay separate', G.VERSION > 1);
+  ['X700', 'X98'].forEach(function (seed) {
+    var blocked = closeOut(seed, {});
+    H.eq(seed + ' cannot earn an A with a blocked handover', blocked.grade.letter, 'B');
+    H.eq(seed + ' explains the handover result', blocked.grade.label, 'Handover blocked');
+  });
+  H.eq('certified full build can earn an A', closeOut('STORM', {}).grade.letter, 'A');
+  H.check('safety breaches never promote lower grades or change cancellation',
+    BOTS.every(function (bot) {
+      return runs[bot].every(function (run) {
+        var g = G.grade(run.state);
+        return (run.state.status !== 'cancelled' || g.letter === 'F') &&
+          (!g.safety.length || !['A', 'B'].includes(g.letter));
+      });
+    }));
+
+  H.suite('Replayable answer order');
+  var positions = new Set();
+  var stableOrder = true;
+  var permutation = true;
+  for (var n = 0; n < 100; n++) {
+    var sample = G.newGame(seedFor(n));
+    var twin = G.newGame(seedFor(n));
+    while (!G.isOver(sample)) {
+      var original = G.currentEvent(sample).responses;
+      var order = G.choices(sample);
+      var repeat = G.choices(twin);
+      if (order.some(function (r, index) { return r !== repeat[index]; })) stableOrder = false;
+      if (order.length !== original.length || !original.every(function (r) { return order.includes(r); })) permutation = false;
+      if (original.length === 4) positions.add(order.indexOf(original[0]));
+      sample = G.choose(sample, order[0].id);
+      twin = G.choose(twin, order[0].id);
+    }
+  }
+  H.check('same scenario and decisions keep the same response order', stableOrder);
+  H.check('the shuffled list includes each original response once', permutation);
+  H.eq('the first written answer can appear in every position', positions.size, 4);
+  H.deep('no responses after close-out', G.choices(sample), []);
+
   var rep = G.report(runs.careful[1].state);
   H.check('the close-out report has one line per decision, with its outcome',
     rep.decisions.length === runs.careful[1].state.month &&

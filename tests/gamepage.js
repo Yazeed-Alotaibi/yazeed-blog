@@ -9,13 +9,23 @@ const FILE = 'project-management-simulation.html';
 
 function run() {
   H.suite('Replay and local records');
-  const { seedFromHash, bestGrade } = require('../src/game/session');
+  const { seedFromHash, resolveFragment, bestGrade } = require('../src/game/session');
   const RNG = require('../src/game/rng');
   H.eq('encoded spaces do not become digits', seedFromHash('#a%20B-c', RNG), 'ABC');
   H.eq('malformed escapes still pass through normalization', seedFromHash('#a%zz', RNG), 'AZZ');
   H.eq('long seeds are capped', seedFromHash('#123456789012345', RNG), '123456789012');
   const fresh = seedFromHash('#---', RNG);
   H.check('empty seed gets a new code', fresh.length === 6 && [...fresh].every(c => RNG.ALPHABET.includes(c)));
+  const fixed = { ...RNG, makeSeed: () => 'ABCDEF' };
+  for (const target of ['guide', 'game']) {
+    H.deep('direct link to ' + target + ' starts a fresh scenario',
+      resolveFragment('#' + target, fixed), { seed: 'ABCDEF', target });
+    H.deep('jump to ' + target + ' preserves the current scenario',
+      resolveFragment('#' + target, fixed, 'QA2093'), { seed: 'QA2093', target });
+    const seed = target.toUpperCase();
+    H.deep(seed + ' remains a valid scenario code',
+      resolveFragment('#' + seed, fixed, 'QA2093'), { seed, target: null });
+  }
 
   const records = new Map();
   const host = { localStorage: {
@@ -103,13 +113,15 @@ function run() {
 
   H.suite('Simulation outcomes');
   const G = page.sandbox.PM_GAME;
-  for (const [choice, months, letter, reason] of [[0, 10, 'A', null], [1, 4, 'F', 'cost'], [-1, 10, 'F', 'confidence']]) {
+  for (const [sequence, months, letter, reason] of [
+    ['BBACBACBAB', 10, 'A', null], ['AACB', 4, 'F', 'cost'], ['CCBDCBBABA', 10, 'F', 'confidence']
+  ]) {
     let game = G.newGame(scenario.seed);
-    for (let i = 0; i < G.MONTHS && !G.isOver(game); i++) {
-      game = G.choose(game, G.currentEvent(game).responses.at(choice).id);
+    for (const choice of sequence) {
+      game = G.choose(game, G.choices(game)['ABCD'.indexOf(choice)].id);
     }
     const report = G.report(game);
-    H.deep('shipped replay, response index ' + choice,
+    H.deep('shipped replay, displayed buttons ' + sequence,
       [report.monthsRun, report.grade.letter, report.cancelReason], [months, letter, reason]);
   }
 }

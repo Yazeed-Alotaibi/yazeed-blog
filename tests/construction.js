@@ -7,6 +7,13 @@ function run() {
   const { siteState, structure, instrument, interpolate, formatReading } = require('../src/game/construction');
   const view = (game, screen = 'review') => siteState(game, screen, G);
   const choose = (game, index = 0) => G.choose(game, G.currentEvent(game).responses.at(index).id);
+  const replay = (game, month) => {
+    const turn = game.history[month - 1];
+    return view({
+      ev: turn.after.ev, pv: turn.after.pv, history: game.history.slice(0, month),
+      status: month === game.month ? game.status : 'active'
+    });
+  };
   H.suite('Earned and planned work');
   let s = G.newGame('CRACK');
   H.eq('charter previews the intended building', view(s, 'charter').built, 1);
@@ -59,7 +66,7 @@ function run() {
   let finished = G.newGame('STORM');
   while (!G.isOver(finished)) finished = choose(finished);
   H.eq('the completed site reflects 100% earned value', view(finished, 'report').notice, 'Build complete');
-  H.check('no incident carries into the final report', !view(s, 'report').delay);
+  H.check('temporary incidents clear at close-out', !view(s, 'report').delay);
   let cancelled = G.newGame('QA2093');
   while (!G.isOver(cancelled)) cancelled = choose(cancelled, 1);
   H.check('the site stops on cancellation', view(cancelled).stopped && view(cancelled, 'report').stopped);
@@ -70,6 +77,51 @@ function run() {
     !view({ ...s, history: [{ ...s.history.at(-1), settled: [
       { id: 'concealed-crane-fault', hidden: true, happened: false }
     ] }] }).breakdown);
+
+  H.suite('Incident timing and replay');
+  const ignored = G.choose(G.newGame('X0'), 'ignore-hours');
+  H.check('a pending stop-work notice does not halt the site', !view(ignored).hold && !view(ignored, 'decision').hold);
+  const halted = choose(ignored);
+  H.check('a stop-work notice halts activity without cancelling the project',
+    view(halted).hold && !view(halted).stopped && view(halted).notice.includes('Stop-work notice'));
+  const resumed = choose(halted);
+  H.check('work resumes after the incident month', !view(halted, 'decision').hold && !view(resumed).hold);
+  H.deep('the replay shows the same temporary halt', [1, 2, 3].map(month => replay(resumed, month).hold),
+    [false, true, false]);
+  const noNotice = choose(G.choose(G.newGame('X6'), 'ignore-hours'));
+  H.check('a missed concealed risk never halts the site', !view(noNotice).hold);
+
+  let slot = G.choose(choose(choose(G.newGame('DELAY'))), 'release-slot');
+  H.check('rebooking fabrication does not stop deliveries immediately', !view(slot).delay);
+  for (let month = 4; month <= 7; month++) {
+    const active = month === 5 || month === 6;
+    H.eq('fabrication delay at start of month ' + month,
+      view(slot, 'decision').notice.includes('Fabrication delayed'), active);
+    slot = choose(slot);
+    H.eq('fabrication delay at end of month ' + month, view(slot).notice.includes('Fabrication delayed'), active);
+  }
+  H.deep('replay honours both the offset and duration of the delay',
+    [3, 4, 5, 6, 7].map(month => replay(slot, month).notice.includes('Fabrication delayed')),
+    [false, false, true, true, false]);
+
+  H.suite('Handover blockers');
+  for (const [seed, warning] of [['X700', 'Lifts uncertified'], ['X98', 'Commissioning failed']]) {
+    let game = G.newGame(seed);
+    while (!G.isOver(game)) game = choose(game);
+    H.eq(seed + ' has earned the entire budget', game.ev, G.BAC);
+    const report = view(game, 'report');
+    for (const scene of [view(game), replay(game, game.month), report]) {
+      H.eq(seed + ' shows the unresolved warning exactly once', scene.notice.split(warning).length - 1, 1);
+      H.check(seed + ' avoids a false completion cue', !scene.notice.includes('Build complete'));
+    }
+    H.eq(seed + ' keeps the lift warning only for uncertified lifts', report.lift, seed === 'X700');
+    H.check(seed + ' hides the result until settlement', !replay(game, game.month - 1).notice.includes(warning));
+  }
+  let blocked = G.newGame('X206');
+  while (!G.isOver(blocked)) blocked = choose(blocked);
+  const warnings = view(blocked, 'report').notice;
+  H.check('simultaneous blockers both remain visible',
+    warnings.includes('Lifts uncertified') && warnings.includes('Commissioning failed'));
 
   H.suite('Instrument readings');
   H.eq('zero confidence empties the scale', instrument('confidence', 0), 0);
@@ -89,7 +141,7 @@ function run() {
   H.eq('ordinary readings stay compact', formatReading(.9614, limits), '0.96');
   H.eq('measurement begins at a true 20%', formatReading(19.99, [20, 100], 1), '19.99');
   H.eq('unfinished work stays below 100%', formatReading(99.997, [20, 100], 1), '99.997');
-  for (const [seed, grade, value] of [['QA14', 'C', '0.949'], ['QA110', 'B', '0.919']]) {
+  for (const [seed, grade, value] of [['QA107', 'C', '0.949'], ['QA110', 'B', '0.919']]) {
     let game = G.newGame(seed);
     while (!G.isOver(game)) game = choose(game);
     const result = G.grade(game);

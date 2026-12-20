@@ -370,9 +370,9 @@ in that order, then a production bundle of React and `src/game/App.jsx`.
 grades, navigation and analytics configuration. Keep the 400–600 word guide
 in the static markup below the game and end it with the analytics disclosure.
 `tests/construction.js` checks the site model, effects and readings.
-Exercise the React flow in a browser. On `#QA2093`, always
-choosing the first response should reach close-out with A. Replay with
-the second response each month to check a month-four cost cancellation.
+Exercise the React flow in a browser. Answer order is seeded. On `#QA2093`,
+choose `BBACBACBAB` for an A. Replay with `AACB` for a month-four cost
+cancellation. On `#X700`, `ABCBCBDCCA` should block handover despite 100% earned work.
 `tests/game.js` compares EVM and EMV formulas with the live calculators
 and plays a few hundred seeded runs with bots.
 `node tests/game.js --report` prints the grade distributions per bot.

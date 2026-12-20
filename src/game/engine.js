@@ -40,7 +40,7 @@
 
   /* ── Constants ─────────────────────────────────────────────────────── */
 
-  var VERSION = 1;
+  var VERSION = 2;
   var BAC = 24_000_000;
   var MONTHS = 10;
 
@@ -302,6 +302,13 @@
     return EVENT_BY_ID[s.deck[s.month]] || null;
   }
 
+  // Keep the authored deck stable for simulations. Display order draws from
+  // a separate stream so it never consumes a weather or incident draw.
+  function choices(state) {
+    var event = currentEvent(state);
+    return event ? RNG.shuffle(event.responses, RNG.stream(state.seed, 'responses:' + event.id)) : [];
+  }
+
   function choose(state, responseId) {
     var event = currentEvent(state);
     if (!event) throw new Error('This run is over; there is no decision to make.');
@@ -450,16 +457,46 @@
     }).sort(function (a, b) { return a.due - b.due || a.emv - b.emv; });
   }
 
+  // Read only recorded incidents, including earlier inspections that failed.
+  // An open risk or a missed draw is never evidence of a failed handover.
+  var BLOCKERS = {
+    'lifts-uncertified': 'Lifts uncertified',
+    commissioning: 'Commissioning failed',
+    'reinspection-fails': 'Fire re-inspection failed',
+    'findings-upheld': 'Fire inspection findings upheld'
+  };
+  function handover(s) {
+    var problems = [];
+    s.history.forEach(function (turn) {
+      turn.settled.forEach(function (risk) {
+        if (risk.happened && BLOCKERS[risk.id]) problems.push(BLOCKERS[risk.id]);
+      });
+    });
+    return problems;
+  }
+
+  // Safety is judged by the decision, independent of discovery or luck.
+  function safetyBreaches(s) {
+    var breaches = [];
+    s.history.forEach(function (turn) {
+      if (turn.eventId === 'scaffold-fall' && turn.responseId === 'near-miss') breaches.push('Injury recorded as a near miss');
+      if (turn.eventId === 'crane-fault' && turn.responseId === 'reduced-loads') breaches.push('Failed crane kept in service');
+    });
+    return breaches;
+  }
+
   function grade(s) {
     if (s.status === 'active') return null;
     var g = gauges(s);
+    var safety = safetyBreaches(s);
+    var blockers = handover(s);
     var letter;
     if (s.status === 'cancelled') {
       letter = 'F';
     } else {
       var finalIndex = Math.min(g.cpi, g.spi);
-      if (finalIndex >= GRADE.target && s.confidence >= GRADE.confidenceTarget) {
-        letter = s.worst !== null && s.worst < GRADE.dip ? 'B' : 'A';
+      if (!safety.length && finalIndex >= GRADE.target && s.confidence >= GRADE.confidenceTarget) {
+        letter = blockers.length || (s.worst !== null && s.worst < GRADE.dip) ? 'B' : 'A';
       } else if (finalIndex >= GRADE.strained && s.confidence >= GRADE.confidenceStrained) {
         letter = 'C';
       } else {
@@ -468,7 +505,9 @@
     }
     return {
       letter: letter,
-      label: GRADE_LABELS[letter],
+      label: letter === 'B' && blockers.length ? 'Handover blocked' : GRADE_LABELS[letter],
+      safety: safety,
+      blockers: blockers,
       cpi: g.cpi,
       spi: g.spi,
       confidence: s.confidence,
@@ -712,6 +751,8 @@
     plannedIncrement: plannedIncrement,
     newGame: newGame,
     currentEvent: currentEvent,
+    choices: choices,
+    handover: handover,
     choose: choose,
     gauges: gauges,
     register: register,

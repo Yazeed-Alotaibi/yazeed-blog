@@ -147,6 +147,7 @@ h1 span { font-size: .73em; }
   font-size: .8125rem;
 }
 .site .pause { padding: .5rem; }
+.site .site-zoom { display: none; }
 .site button:focus-visible { outline-color: var(--trace); }
 
 h2 { font-size: clamp(1.5rem, 2.75vw, 1.95rem); line-height: 1.15; letter-spacing: -.03em; }
@@ -228,6 +229,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); 
 }
 button:active { transform: translateY(1px); }
 
+.status-toggle { display: none; }
 .readings { background: var(--sheet-sunk); border-left: 1px solid var(--rule); }
 .gauges {
   display: grid;
@@ -374,6 +376,79 @@ button:active { transform: translateY(1px); }
   .log .eyebrow { display: block; margin-bottom: .5rem; }
   #guide section { grid-template-columns: minmax(0, 1fr); }
   #guide { padding-block: 1.75rem; }
+}
+/* Keep the first response and monthly bill within reach on a phone.
+   The charter, blueprint and time-lapse always get the full drawing. */
+@media (max-width: 55rem) {
+  :is(.decision, .review) .site:not(.expanded) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(min(9.75rem, 55%), .85fr);
+    gap: .5rem;
+    align-items: center;
+    padding-block: .35rem;
+  }
+  :is(.decision, .review) .site:not(.expanded) canvas { max-width: 13rem; }
+  :is(.decision, .review) .site:not(.expanded) .site-tools {
+    border: 0;
+    justify-content: flex-end;
+    text-align: right;
+    row-gap: .5rem;
+  }
+  .site-drawing { position: relative; }
+  .site-controls button { max-width: 100%; }
+  .site-controls button svg { flex: none; }
+  .site-controls { min-width: 0; justify-content: flex-end; }
+  .site .site-zoom {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    align-items: flex-start;
+    justify-content: flex-end;
+    background: transparent;
+    border: 0;
+  }
+  .site .site-zoom svg { color: var(--trace); }
+  .site .site-zoom:not(.primary):hover { background: transparent; }
+  :is(.decision, .review) .masthead { padding-block: .5rem 0; }
+  :is(.decision, .review) .masthead .line:first-child { display: none; }
+  :is(.decision, .review) .masthead .line + .line { margin: 0; }
+  :is(.decision, .review) h1 { font-size: 1.5rem; }
+  :is(.decision, .review) .readings { padding-top: .625rem; }
+  :is(.decision, .review) .gauges { row-gap: .4rem; }
+  :is(.decision, .review) .gauges dd { font-size: 1.1rem; }
+  :is(.decision, .review) :is(.progress, .register) { margin-top: .5rem; }
+  :is(.decision, .review) .register summary { padding-block: .625rem; }
+  :is(.decision, .review) .task { padding-block: .875rem; }
+  :is(.decision, .review) .task > p:not(.eyebrow) { margin-top: .5rem; line-height: 1.45; }
+  .decision h3.eyebrow { margin-top: 1rem; }
+  :is(.decision, .review) .eyebrow { margin-bottom: .5rem; }
+  .review .ledger { margin-block: .5rem .75rem; }
+  .review .ledger div { padding-block: .4rem; }
+  .decision .readings { padding-top: 0; }
+  .decision .status-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: .5rem 0;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    gap: .65rem;
+  }
+  .decision .status-toggle::before {
+    content: "";
+    width: .43rem;
+    height: .43rem;
+    flex: none;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+  }
+  .decision .status-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+  .status-toggle span + span { margin-left: auto; font: 500 .75rem var(--mono); color: var(--ink-2); }
+  .decision .status-toggle[aria-expanded="false"] + #status-details { display: none; }
 }
 @media (max-width: 40rem) {
   :root { --inset: min(1.125rem, 5vw); }
