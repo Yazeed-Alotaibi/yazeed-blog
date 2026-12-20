@@ -1,4 +1,4 @@
-/* Build the static play-test page. The only install is local to src/game.
+/* Build the standalone simulation and its static guide.
    node tools/gamepage.js [--check] */
 'use strict';
 
@@ -9,8 +9,66 @@ const { createRequire } = require('node:module');
 const root = path.join(__dirname, '..');
 const gameDir = path.join(root, 'src/game');
 const gameRequire = createRequire(path.join(gameDir, 'package.json'));
-const output = path.join(root, 'project-management-simulation.html');
+const site = 'https://yazeed.blog';
+const { simulation, pages } = require('../content/pages.json');
+const output = path.join(root, simulation.slug + '.html');
+const url = site + '/' + simulation.slug + '.html';
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+const escape = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+  .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function metadata() {
+  const { title, description, updated } = simulation;
+  const graph = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Calculation Desk', item: site + '/' },
+          { '@type': 'ListItem', position: 2, name: 'Hold the Line', item: url }
+        ]
+      },
+      {
+        '@type': 'WebApplication', name: 'Hold the Line', url, description,
+        applicationCategory: 'GameApplication', operatingSystem: 'Any',
+        browserRequirements: 'Requires JavaScript', inLanguage: 'en', dateModified: updated,
+        image: site + '/og.png', offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }
+      }
+    ]
+  };
+  return `<title>${escape(title)}</title>
+  <meta name="description" content="${escape(description)}">
+  <link rel="canonical" href="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${url}">
+  <meta property="og:site_name" content="Calculation Desk">
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:image" content="${site}/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Calculation Desk project controls by Yazeed Alotaibi">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`;
+}
+
+// Keep previews off the live property. The scenario and query never enter
+// the configured page location, even when the player starts another run.
+function analytics() {
+  return `<script>
+    if (location.origin === '${site}') {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-J4XTN125MF', { page_location: '${url}' });
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-J4XTN125MF';
+      document.head.appendChild(tag);
+    }
+  </script>`;
+}
 
 // Take the shared fonts and design tokens, leaving the desk layout behind.
 function tokens(file, start, end) {
@@ -23,6 +81,15 @@ function tokens(file, start, end) {
 
 function build() {
   const esbuild = gameRequire('esbuild');
+  const features = JSON.parse(read(path.join(root, 'src/features/manifest.json'))).features;
+  const feature = features.find(f => f.kind === 'simulation' && f.id === simulation.slug && f.status !== 'draft');
+  if (!feature) throw new Error('Missing simulation in the feature manifest');
+  const calculators = simulation.related.map(({ card, label }) => {
+    const page = pages.find(p => p.card === card);
+    if (!page) throw new Error('No calculator page for ' + card);
+    return { label, href: page.slug + '.html' };
+  });
+  const guide = read(path.join(root, 'content', simulation.slug + '.html')).trim();
   const options = { minify: true, target: 'es2020', charset: 'utf8' };
   const css = [
     tokens('bench.css', '@font-face', '* { box-sizing:'),
@@ -40,7 +107,10 @@ function build() {
     bundle: true,
     write: false,
     platform: 'browser',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __REPORT_CALCULATORS__: JSON.stringify(calculators)
+    },
     banner: { js: '/*! React, React DOM and Scheduler\n' + read(path.join(gameDir, 'node_modules/react/LICENSE')) + '*/' }
   });
   scripts.push(ui.outputFiles[0].text);
@@ -53,15 +123,23 @@ function build() {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>Project Management Simulation Game: Run a 10-Month Build</title>
+  ${metadata()}
   <link rel="icon" href="data:,">
   <link rel="preload" href="fonts/libre-franklin-var.woff2" as="font" type="font/woff2" crossorigin>
   <style>${styles}</style>
+  ${analytics()}
 </head>
-<body>
-  <!-- Generated by tools/gamepage.js from src/game/. -->
-  <div id="game"><noscript>Enable JavaScript to play Hold the Line.</noscript></div>
+<body data-family="${escape(feature.instrumentFamily)}">
+  <!-- Generated by tools/gamepage.js from src/game/ and content/. -->
+  <a href="#guide" class="skip" data-jump>Skip to game guide</a>
+  <main>
+    <div id="game" tabindex="-1">
+      <noscript><h1>Hold the Line</h1><p>Enable JavaScript to play. You can read the guide below without it.</p></noscript>
+    </div>
+    <article id="guide" tabindex="-1" aria-labelledby="guide-title">
+      ${guide}
+    </article>
+  </main>
   ${scripts.map(code => `<script>\n${code}</script>`).join('\n  ')}
 </body>
 </html>

@@ -169,6 +169,7 @@ main { width: 100%; max-width: none; padding: 0 0 var(--space-16); min-width: 0;
 .sidebar .card-action:active,
 .card-action:active { transform: translateY(1px); }
 
+.chart-patterns { position: absolute; }
 .command-overview {
   display: block;
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -178,13 +179,34 @@ main { width: 100%; max-width: none; padding: 0 0 var(--space-16); min-width: 0;
 .command-overview .kicker { margin: 0 0 .35rem; }
 .command-overview h1 { max-width: none; margin: 0; font-size: clamp(2rem, 4vw, 3.5rem); line-height: .98; }
 .command-overview .hero-lede { max-width: 66ch; margin: .65rem 0 0; font-size: .95rem; }
-.overview-date { flex: 0 0 auto; margin: 0; text-align: right; }
+.overview-side { display: grid; flex: 0 0 min(38%, 21rem); gap: var(--space-3); }
+.overview-date { margin: 0; text-align: right; }
 .overview-date span { display: block; font: 500 .65rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .overview-date strong { display: block; margin-top: .2rem; font: 500 .8rem/1.4 var(--mono); }
 .overview-scale { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .9rem 0 0; }
 .overview-scale > div { display: flex; align-items: baseline; gap: .35rem; }
 .overview-scale .hero-fig-num { font-size: .82rem; color: var(--ink); }
 .overview-scale .hero-fig-lab { display: inline; margin: 0; font-size: .58rem; }
+
+.simulation-plate {
+  display: grid;
+  grid-template-columns: min(20%, 52px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  color: var(--ink-2);
+  font-size: .8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.simulation-plate svg { width: 100%; height: auto; color: var(--accent); }
+.simulation-plate strong { display: block; margin-bottom: var(--space-1); color: var(--ink); font: 700 1.375rem/1.1 var(--display); text-transform: uppercase; }
+.simulation-budget { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.simulation-play { display: block; margin-top: var(--space-1); color: var(--accent); font-weight: 600; }
+.simulation-plate:is(:hover, :focus-visible) { border-color: var(--accent); }
+.simulation-plate:is(:hover, :focus-visible) .simulation-play { text-decoration: underline; text-underline-offset: .2em; }
+.simulation-plate:active { background: var(--sheet-sunk); }
 
 .command-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
 .command-kpi,

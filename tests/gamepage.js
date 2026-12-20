@@ -1,6 +1,9 @@
 'use strict';
 
 const H = require('./harness');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const TITLE = 'Simulation page';
 const FILE = 'project-management-simulation.html';
 
@@ -37,14 +40,68 @@ function run() {
   H.suite('Standalone game artifact');
   const generator = require('../tools/gamepage');
   const page = H.loadPage(FILE);
-  H.check('game page matches its sources', page.html === generator.build());
+  H.check('game page matches its sources', page.html.replace(/\r\n/g, '\n') === generator.build());
   H.check('title identifies the simulation',
     page.html.includes('<title>Project Management Simulation Game: Run a 10-Month Build</title>'));
-  H.check('kept out of search', page.html.includes('<meta name="robots" content="noindex">'));
-  H.check('no external scripts, tracking snippet or external styles',
-    !/<script[^>]+src=|googletagmanager|<link[^>]+stylesheet/i.test(page.html));
+  H.check('no remote runtime or stylesheet dependencies',
+    !/<script[^>]+src=|<link[^>]+stylesheet/i.test(page.html));
   H.eq('three engine blocks and the React UI', page.blocks.length, 4);
   H.deep('harness loads the ordered logic before the browser UI', page.loaded, [0, 1, 2]);
+
+  H.suite('Simulation guide and site navigation');
+  const origin = 'https://yazeed.blog';
+  const canonical = origin + '/' + FILE;
+  const { simulation, pages } = require('../content/pages.json');
+  const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+  H.check('page has its own metadata outside the calculators',
+    simulation?.slug + '.html' === FILE && !pages.some(p => p.slug === simulation.slug));
+  H.check('canonical page can be indexed', page.html.includes('rel="canonical" href="' + canonical + '"') &&
+    !/name="robots"[^>]+noindex/i.test(page.html));
+  H.check('share cards use the site artwork', page.html.includes('property="og:image" content="' + origin + '/og.png"'));
+  H.check('the markup carries the simulation family', page.html.includes('data-family="drafting-table"'));
+  const graph = JSON.parse(page.html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)?.[1] || '{}')['@graph'] || [];
+  H.check('structured data identifies the game and its route from the desk',
+    graph.some(n => n['@type'] === 'WebApplication' && n.url === canonical && n.dateModified === simulation?.updated) &&
+    graph.some(n => n['@type'] === 'BreadcrumbList' && n.itemListElement.at(-1).item === canonical));
+  const guide = page.html.match(/<article\b[^>]*id="guide"[^>]*>([\s\S]*?)<\/article>/)?.[1] || '';
+  const words = guide.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+  H.check('400 to 600 words of static game guidance after the game',
+    words >= 400 && words <= 600 && page.html.indexOf('id="game"') < page.html.indexOf('id="guide"'), words + ' words');
+  H.check('guide ends in the analytics disclosure without a page footer',
+    /Google Analytics[^<]+<\/p>\s*$/.test(guide) && !/<footer\b/.test(page.html));
+  H.check('the guide links back to the desk', guide.includes('href="/"'));
+  const sitemap = read('sitemap.xml').replace(/\r\n/g, '\n');
+  H.eq('one sitemap entry', sitemap.split('<loc>' + canonical + '</loc>').length - 1, 1);
+  H.check('sitemap uses simulation metadata',
+    !!simulation && sitemap.includes('<loc>' + canonical + '</loc>\n    <lastmod>' + simulation.updated + '</lastmod>'));
+  const sources = ['earned-value', 'emv', 'float'];
+  for (const card of sources) {
+    const file = pages.find(p => p.card === card).slug + '.html';
+    H.check(file + ' links to the simulation', read(file).includes('href="' + FILE + '"'));
+    H.check('the game references ' + file, page.html.includes(file));
+  }
+
+  H.suite('Analytics boundary');
+  const loader = Array.from(page.html.matchAll(/<script>([\s\S]*?)<\/script>/g))
+    .map(match => match[1]).find(script => script.includes('googletagmanager.com')) || '';
+  function analytics(host) {
+    const requested = [];
+    const window = {
+      location: { origin: host, pathname: '/' + FILE, search: '?private=1', hash: '#QA2093' },
+      document: { createElement: () => ({}), head: { appendChild: tag => requested.push(tag.src) } }
+    };
+    window.window = window;
+    vm.runInNewContext(loader, window);
+    return { requested, config: window.dataLayer?.find(row => row[0] === 'config') };
+  }
+  const live = analytics(origin);
+  H.deep('production loads only the site tag', live.requested,
+    ['https://www.googletagmanager.com/gtag/js?id=G-J4XTN125MF']);
+  H.eq('canonical page view excludes scenario and query', live.config?.[2].page_location, canonical);
+  const local = analytics('http://127.0.0.1:4173');
+  H.check('private play-tests make no tag requests or page views', !local.requested.length && !local.config);
+
+  H.suite('Simulation outcomes');
   const G = page.sandbox.PM_GAME;
   for (const [choice, months, letter, reason] of [[0, 10, 'A', null], [1, 4, 'F', 'cost'], [-1, 10, 'F', 'confidence']]) {
     let game = G.newGame(scenario.seed);

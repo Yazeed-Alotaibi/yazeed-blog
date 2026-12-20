@@ -1,4 +1,4 @@
-import { instrument, interpolate } from './construction';
+import { formatReading, instrument, interpolate } from './construction';
 import { useCountUp } from './motion';
 import { Site } from './Site';
 
@@ -10,14 +10,9 @@ export function money(value, signed = false) {
   return sign + '$' + dollars.format(Math.abs(value));
 }
 
-function costIndex(cpi) {
-  // Show enough precision to explain a cancellation just under the limit.
-  for (let digits = 2; digits <= 4; digits++) {
-    const reading = cpi.toFixed(digits);
-    if (cpi >= G.CANCEL.cpi || Number(reading) < G.CANCEL.cpi) return reading;
-  }
-  return '<' + G.CANCEL.cpi.toFixed(2);
-}
+const gradeLimits = [G.GRADE.strained, G.GRADE.dip, G.GRADE.target];
+const costLimits = [G.CANCEL.cpi, ...gradeLimits];
+const progressLimits = [G.MEASURED_FROM * 100, 100];
 
 function Plan({ game }) {
   // The month-end planned value curve is fixed. Earned value stops at the last review.
@@ -130,13 +125,13 @@ export function Readings({ report, animate }) {
   return (
     <section className="readings" aria-label="Project status">
       <dl className="gauges">
-        <Gauge {...measurement('cpi')} label="Cost efficiency (CPI)" format={costIndex} />
-        <Gauge {...measurement('spi')} label="Schedule efficiency (SPI)" format={v => v.toFixed(2)} />
+        <Gauge {...measurement('cpi')} label="Cost efficiency (CPI)" format={v => formatReading(v, costLimits)} />
+        <Gauge {...measurement('spi')} label="Schedule efficiency (SPI)" format={v => formatReading(v, gradeLimits)} />
         <Gauge {...measurement('emv')} label="Risk exposure (EMV)" format={v => money(Math.round(v), true)} />
         <Gauge {...measurement('confidence')} label="Stakeholder confidence" format={v => Math.round(v) + ' / 100'} />
       </dl>
       {monthsRun > 0 && <div className="progress">
-        <span>Work completed <b>{g.pctComplete.toFixed(1)}%</b></span>
+        <span>Work completed <b>{formatReading(g.pctComplete, progressLimits, 1)}%</b></span>
         <span>Planned <b>{Math.round(g.pv / g.bac * 100)}%</b></span>
       </div>}
       <Register risks={openRisks} />

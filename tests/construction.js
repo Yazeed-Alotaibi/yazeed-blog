@@ -4,7 +4,7 @@ const H = require('./harness');
 const TITLE = 'Construction and site events';
 
 function run() {
-  const { siteState, structure, instrument, interpolate } = require('../src/game/construction');
+  const { siteState, structure, instrument, interpolate, formatReading } = require('../src/game/construction');
   const view = (game, screen = 'review') => siteState(game, screen, G);
   const choose = (game, index = 0) => G.choose(game, G.currentEvent(game).responses.at(index).id);
   H.suite('Earned and planned work');
@@ -79,6 +79,23 @@ function run() {
   H.eq('financial animation starts at the prior value', interpolate(-375000, 55000, 0), -375000);
   H.eq('financial animation can cross zero', interpolate(-100, 100, .5), 0);
   H.eq('financial animation finishes at the exact saved value', interpolate(2136851, .123, 1), .123);
+
+  H.suite('Displayed grade boundaries');
+  const limits = [G.CANCEL.cpi, G.GRADE.strained, G.GRADE.dip, G.GRADE.target];
+  for (const limit of limits) {
+    H.eq('exact threshold ' + limit, formatReading(limit, limits), limit.toFixed(2));
+    H.eq('just under ' + limit, formatReading(limit - .00001, limits), '<' + limit.toFixed(2));
+  }
+  H.eq('ordinary readings stay compact', formatReading(.9614, limits), '0.96');
+  H.eq('measurement begins at a true 20%', formatReading(19.99, [20, 100], 1), '19.99');
+  H.eq('unfinished work stays below 100%', formatReading(99.997, [20, 100], 1), '99.997');
+  for (const [seed, grade, value] of [['QA14', 'C', '0.949'], ['QA110', 'B', '0.919']]) {
+    let game = G.newGame(seed);
+    while (!G.isOver(game)) game = choose(game);
+    const result = G.grade(game);
+    H.deep(seed + ' reveals the missed threshold',
+      [result.letter, formatReading(grade === 'B' ? result.worst : result.cpi, limits)], [grade, value]);
+  }
 }
 
 module.exports = { title: TITLE, run };

@@ -55,7 +55,7 @@ function build() {
   }
 
   var urls = [{ loc: SITE + '/', lastmod: day(data.home.updated, 'home') }];
-  (data.pages || []).forEach(function (page) {
+  [data.simulation].concat(data.pages).forEach(function (page) {
     urls.push({
       loc: SITE + '/' + page.slug + '.html',
       lastmod: day(page.updated, page.slug)

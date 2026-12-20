@@ -28,6 +28,10 @@ function run(page) {
     page.sandbox.PM_DATA.categories.every(function (category) {
       return FAMILIES.indexOf(category.instrumentFamily) !== -1;
     }));
+  H.check('the simulation leaves the earned value desk in the control-room family',
+    page.sandbox.PM_DATA.categories.some(function (category) {
+      return category.id === 'evm' && category.instrumentFamily === 'control-room';
+    }) && page.sandbox.PM_REGISTRY.familyForCategory('evm') === 'control-room');
   H.check('every instrument family has scoped styling',
     FAMILIES.every(function (family) {
       return css.indexOf('[data-family="' + family + '"]') !== -1;

@@ -487,10 +487,15 @@ function build(spec, html, manifestPath) {
     .replace(/<table>/g, '<div class="table-wrap"><table>')
     .replace(/<\/table>/g, '</table></div>');
 
+  var game = JSON.parse(read(path.join('content', 'pages.json'))).simulation;
+  var invitation = game.related.find(function (link) { return link.card === spec.card; });
   var related = (spec.related || []).map(function (id) {
     var hit = cardFrom(html, id);
-    return hit ? { id: id, name: hit.card.name, tagline: hit.card.tagline } : null;
+    return hit ? { href: '/#calc-' + id, name: hit.card.name, tagline: hit.card.tagline } : null;
   }).filter(Boolean);
+  if (invitation) related.push({
+    href: game.slug + '.html', name: 'Play Hold the Line', tagline: invitation.invitation
+  });
 
   var mirror = [];
   prerender.cardMarkup(found.card, '1', mirror);
@@ -539,7 +544,7 @@ function build(spec, html, manifestPath) {
   };
 
   return [
-    '<!doctype html>',
+    '<!DOCTYPE html>',
     '<html lang="en">',
     '<head>',
     '  <meta charset="utf-8">',
@@ -629,11 +634,11 @@ function build(spec, html, manifestPath) {
     '      </div>',
     '',
     related.length ? [
-      '      <nav class="related">',
-      '        <h2>Related calculators</h2>',
+      '      <nav class="related" aria-labelledby="related-title">',
+      '        <h2 id="related-title">' + (invitation ? 'Related calculators and simulation' : 'Related calculators') + '</h2>',
       '        <ul>',
       related.map(function (r) {
-        return '          <li><a href="/#calc-' + r.id + '"><b>' + esc(r.name) +
+        return '          <li><a href="' + esc(r.href) + '"><b>' + esc(r.name) +
           '</b><span>' + esc(r.tagline) + '</span></a></li>';
       }).join('\n'),
       '        </ul>',

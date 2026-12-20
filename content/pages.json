@@ -1,6 +1,7 @@
 {
   "_comment": [
-    "Per-calculator page metadata. One entry per page; the card id ties it to",
+    "The home and simulation records sit outside the calculator list.",
+    "Per-calculator page metadata. One entry per page. The card id ties it to",
     "PM_DATA, and `content` names the prose file beside this one.",
     "",
     "title       — under ~60 characters, or Google truncates it in results.",
@@ -15,7 +16,18 @@
   ],
   "home": {
     "_comment": "The homepage row of sitemap.xml. Bump when index.html changes in a way a reader would notice; tools/newpage.js bumps it when a page ships, since a new page changes the desk.",
-    "updated": "2026-09-04"
+    "updated": "2026-12-20"
+  },
+  "simulation": {
+    "slug": "project-management-simulation",
+    "title": "Project Management Simulation Game: Run a 10-Month Build",
+    "description": "Take charge of a $24 million office build. Make ten monthly decisions, track cost, schedule and risk, and see how your choices affect the sponsor’s trust.",
+    "updated": "2026-12-20",
+    "related": [
+      { "card": "earned-value", "label": "Earned value", "invitation": "See how your choices move CPI and SPI on a $24 million build." },
+      { "card": "emv", "label": "Expected monetary value", "invitation": "Decide which risks to fund before they turn into costs." },
+      { "card": "float", "label": "Schedule float", "invitation": "Choose how to recover from a delay before handover." }
+    ]
   },
   "pages": [
     {
@@ -25,7 +37,7 @@
       "description": "Work through earned value with real numbers: CPI, SPI, EAC, ETC, VAC and TCPI computed live, which EAC formula to use, and where SPI stops telling the truth.",
       "h1": "Earned value analysis, worked through end to end",
       "lede": "Enter four numbers and every earned-value metric updates live. Below the calculator: a full worked example, the four EAC formulas and when each one is right, and the mistakes that survive into real project reporting.",
-      "updated": "2026-09-02",
+      "updated": "2026-12-20",
       "related": [
         "earned-schedule",
         "time-forecast",
@@ -67,7 +79,7 @@
       "description": "Calculate probability-weighted risk value for threats and opportunities, separate EMV from full impact, and use the result to size a reserve.",
       "h1": "Expected Monetary Value: price uncertainty without hiding it",
       "lede": "Enter a probability and the full financial impact of a risk to calculate its expected monetary value. The guide explains negative threats, positive opportunities, contingency reserves, and why EMV is an average rather than a cap on loss.",
-      "updated": "2026-09-04",
+      "updated": "2026-12-20",
       "related": [
         "risk-score",
         "contingency",
@@ -137,7 +149,7 @@
       "description": "Calculate total float, free float and the critical-path test from early and late dates, with a cross-check for inconsistent schedule passes.",
       "h1": "Float and slack: find the schedule’s real room",
       "lede": "Enter early and late start and finish dates to calculate total float, cross-check the backward pass, and optionally measure free float before the successor moves. The guide explains zero and negative float, date conventions and how to protect the critical path.",
-      "updated": "2026-09-04",
+      "updated": "2026-12-20",
       "related": [
         "earned-schedule",
         "crash",

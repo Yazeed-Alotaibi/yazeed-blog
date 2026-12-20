@@ -22,7 +22,10 @@ function Best({ grade }) {
 export function Charter({ best, onStart }) {
   return (
     <>
-      <p className="eyebrow">Project charter</p>
+      <div className="charter-intro">
+        <p className="eyebrow">Project charter</p>
+        <a href="#guide" data-jump>How to play <span aria-hidden="true">↓</span></a>
+      </div>
       <h2 id="task-title">Four-storey office build</h2>
       <p>You’re the client’s project manager. Each month, make one decision to keep the build on budget
         and on time while keeping the sponsor’s trust.</p>
@@ -134,6 +137,15 @@ export function Report({ titleRef, report, best, onReplay, onNew }) {
         <button type="button" onClick={onNew}>New project</button>
       </div>
       {best ? <Best grade={best} /> : <p className="note">This browser couldn’t save your grade.</p>}
+      <nav className="report-tools" aria-label="Related calculators">
+        <h3>Check the numbers</h3>
+        <p>Calculators open in a new tab.</p>
+        {__REPORT_CALCULATORS__.map(({ label, href }) => (
+          <a key={href} href={href} target="_blank" rel="noopener">
+            {label} <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </nav>
     </>
   );
 }

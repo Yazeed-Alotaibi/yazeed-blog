@@ -8,7 +8,7 @@ import { useMotion } from './motion';
 const G = window.PM_GAME;
 
 function track(name, params) {
-  // The play-test page ships without analytics.
+  // The tag is optional and only loads on the live site.
   try {
     if (typeof window.gtag === 'function') window.gtag('event', name, params);
   } catch {
@@ -53,7 +53,7 @@ function App({ seed, onNew }) {
   }
 
   return (
-    <main className={screen}>
+    <div className={screen}>
       <Header game={game} screen={screen} motion={motion} />
       <div className="workspace">
         <section className="task" aria-labelledby="task-title">
@@ -65,11 +65,23 @@ function App({ seed, onNew }) {
         <Readings key={screen} report={report} animate={screen === 'review' && !motion.frozen} />
       </div>
       {screen === 'report' && <DecisionLog decisions={report.decisions} />}
-    </main>
+    </div>
   );
 }
 
 const root = createRoot(document.getElementById('game'));
+// The URL fragment is the scenario code. Moving between the guide and the
+// game must not replace it or discard an in-progress decision.
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[data-jump]');
+  if (!link || event.defaultPrevented) return;
+  const target = document.getElementById(link.hash.slice(1));
+  if (!target) return;
+  event.preventDefault();
+  target.focus({ preventScroll: true });
+  target.scrollIntoView();
+});
+
 function showCharter(hash) {
   const seed = seedFromHash(hash, window.PM_GAME_RNG);
   if (location.hash !== '#' + seed) history.replaceState(null, '', '#' + seed);

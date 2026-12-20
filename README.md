@@ -52,9 +52,15 @@ python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 Open [Hold the Line](http://127.0.0.1:4173/project-management-simulation.html)
-to play the unlisted simulation. The URL fragment selects the scenario.
-Reloading starts at the charter. The browser keeps only the best grade for
-each scenario and game version, when local storage is available.
+from the homepage or the earned value, expected monetary value and float
+calculators. The URL fragment selects the scenario. Reloading returns to the
+charter. When local storage is available, the game keeps the best grade for
+each scenario and game version.
+
+Try [the crane scenario](http://127.0.0.1:4173/project-management-simulation.html#CRACK)
+with the first choice each month. Replay it and change month six to the
+last choice. The report shows how a crane failure affected the project.
+The simulation loads the site analytics tag only on the canonical origin.
 
 ## A green test run does not mean it works
 

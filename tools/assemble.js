@@ -49,6 +49,7 @@ function scriptSource(entry) {
   if (entry[0] === 'data') {
     var families = {};
     features.forEach(function (feature) {
+      if (feature.kind !== 'calculator' || feature.status === 'draft') return;
       if (!families[feature.category]) families[feature.category] = feature.instrumentFamily;
     });
     source = replaceExactly(source, '__CATEGORY_FAMILIES__',

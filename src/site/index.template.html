@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -117,7 +117,7 @@
        hero. Absolutely positioned, so the body grid never sees it. -->
   <a class="skip" href="#content">Skip to content</a>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <svg width="0" height="0" class="chart-patterns" aria-hidden="true" focusable="false">
     <defs>
       <pattern id="ch-hatch-pattern" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <line x1="0" y1="0" x2="0" y2="6" class="ch-hatch-stroke"></line>
@@ -179,13 +179,13 @@
 
   <dialog class="bench-dialog" id="project-register-dialog" aria-labelledby="project-register-title">
     <div class="dialog-sheet">
-      <header class="dialog-head">
+      <div class="dialog-head">
         <div>
           <p class="label">Project register</p>
           <h2 id="project-register-title">Open a project</h2>
         </div>
         <button class="card-action dialog-close" id="project-register-close" type="button">Close</button>
-      </header>
+      </div>
       <p class="dialog-lede">Each project keeps its own calculator readings. Switching projects saves the open readings before loading the next set.</p>
       <ul class="project-register-list" id="project-register-list"></ul>
       <form class="project-editor" id="project-editor" novalidate>
@@ -206,13 +206,13 @@
 
   <dialog class="bench-dialog" id="project-import-dialog" aria-labelledby="project-import-title">
     <div class="dialog-sheet">
-      <header class="dialog-head">
+      <div class="dialog-head">
         <div>
           <p class="label">Import sequence · 01 / 03</p>
           <h2 id="project-import-title">Select project data</h2>
         </div>
         <button class="card-action dialog-close" id="project-import-close" type="button">Close</button>
-      </header>
+      </div>
       <p class="dialog-lede">Load a CSV reading sheet or a JSON sync file. Nothing changes until every row passes the check and you apply it.</p>
       <div class="import-source">
         <label for="project-import-file">CSV or JSON file</label>
@@ -283,16 +283,31 @@
           <p class="kicker">Operational overview</p>
           <h1 id="hero-h">Project performance at a glance</h1>
           <p class="hero-lede">A live earned-value command view, connected to a complete desk of 34 calculators across 14 domains and 103 metrics for project control.</p>
-          <div class="overview-scale" aria-label="Desk coverage">
+          <div class="overview-scale" role="group" aria-label="Desk coverage">
             <div><span class="hero-fig-num">14</span><span class="hero-fig-lab">Domains</span></div>
             <div><span class="hero-fig-num">34</span><span class="hero-fig-lab">Calculators</span></div>
             <div><span class="hero-fig-num">103</span><span class="hero-fig-lab">Metrics</span></div>
           </div>
         </div>
-        <p class="overview-date"><span>Reporting snapshot</span><strong>Live browser reading</strong></p>
+        <div class="overview-side">
+          <p class="overview-date"><span>Reporting snapshot</span><strong>Live browser reading</strong></p>
+          <a class="command-panel simulation-plate" href="project-management-simulation.html">
+            <svg viewBox="0 0 52 58" width="52" height="58" aria-hidden="true"
+                 fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+              <path stroke-dasharray="3 2" d="M4 21v-8L26 3l22 10v8M4 13l22 10 22-10M26 23v8"/>
+              <path fill="var(--accent-soft)" d="M26 31l22-10v24L26 55Z"/>
+              <path d="M26 55 4 45V21l22 10M4 29l22 10 22-10M4 37l22 10 22-10M15 26v24m22-24v24"/>
+            </svg>
+            <span>
+              <strong>Hold the Line</strong>
+              Make ten monthly decisions to deliver a <span class="simulation-budget">$24M</span> four-storey office.
+              <span class="simulation-play">Play simulation <span aria-hidden="true">→</span></span>
+            </span>
+          </a>
+        </div>
       </div>
 
-      <div class="review-lens" aria-labelledby="review-lens-title">
+      <div class="review-lens" role="group" aria-labelledby="review-lens-title">
         <div class="review-lens-label"><span>Review lens</span><strong id="review-lens-title">Trace the decision</strong></div>
         <div class="review-lens-controls" role="group" aria-label="Choose a performance review lens">
           <button type="button" data-review-lens="cost" aria-pressed="true">Cost</button>
@@ -303,7 +318,7 @@
         <p class="review-lens-copy" id="review-lens-status" aria-live="polite">Cost lens selected: efficiency, value comparison, and cost signal are connected.</p>
       </div>
 
-      <div class="command-kpis" aria-label="Live performance indicators">
+      <div class="command-kpis" role="group" aria-label="Live performance indicators">
         <article class="command-kpi" id="out-cpi">
           <div class="kpi-label"><span>CPI</span><svg class="kpi-link" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M7 4h5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <div class="kpi-reading"><strong class="g-value">—</strong><span class="g-verdict status-badge">Awaiting input</span></div>

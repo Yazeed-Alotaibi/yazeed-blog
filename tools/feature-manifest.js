@@ -9,7 +9,7 @@ var DEFAULT_MANIFEST = path.join(ROOT, 'src', 'features', 'manifest.json');
 
 var KINDS = [
   'calculator', 'decision-matrix', 'checklist', 'project-template',
-  'interactive-guide', 'risk-workshop', 'comparison-tool'
+  'interactive-guide', 'risk-workshop', 'comparison-tool', 'simulation'
 ];
 var INSTRUMENT_FAMILIES = [
   'control-room', 'field-notebook', 'survey-map', 'planning-wall',

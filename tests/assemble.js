@@ -29,6 +29,10 @@ function run() {
   H.check('assembled homepage keeps its prerender mirror',
     built.indexOf('<!-- prerender:start -->') !== -1 &&
     built.indexOf('<!-- prerender:end -->') !== -1);
+  var overview = built.slice(built.indexOf('<main '), built.indexOf('<div id="calc-sections">'));
+  var simulation = /<a\b[^>]*\shref="project-management-simulation\.html"[^>]*>([\s\S]*?)<\/a>/.exec(overview);
+  H.check('static homepage link names Hold the Line outside the replaced calculator list',
+    simulation && simulation[1].includes('Hold the Line'));
   H.check('assembled homepage resolves every source token',
     built.indexOf('__FEATURE_MANIFEST__') === -1 &&
     built.indexOf('__CATEGORY_FAMILIES__') === -1);

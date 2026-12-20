@@ -4,6 +4,7 @@
     { "id": "earned-value", "category": "evm", "kind": "calculator", "instrumentFamily": "control-room" },
     { "id": "earned-schedule", "category": "evm", "kind": "calculator", "instrumentFamily": "control-room" },
     { "id": "time-forecast", "category": "evm", "kind": "calculator", "instrumentFamily": "control-room" },
+    { "id": "project-management-simulation", "category": "evm", "kind": "simulation", "instrumentFamily": "drafting-table" },
     { "id": "burn-rate", "category": "burn", "kind": "calculator", "instrumentFamily": "control-room" },
     { "id": "three-point", "category": "estimation", "kind": "calculator", "instrumentFamily": "laboratory" },
     { "id": "path-sigma", "category": "estimation", "kind": "calculator", "instrumentFamily": "laboratory" },

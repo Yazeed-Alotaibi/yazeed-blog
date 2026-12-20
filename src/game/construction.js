@@ -72,4 +72,16 @@ function interpolate(start, end, t) {
   return t >= 1 ? end : start + (end - start) * t;
 }
 
-module.exports = { siteState, structure, instrument, interpolate };
+// A rounded index must never imply that the player met a threshold they missed.
+function formatReading(value, limits, digits = 2) {
+  const normal = value.toFixed(digits);
+  const missed = limits.find(limit => value < limit && Number(normal) >= limit);
+  if (missed === undefined) return normal;
+  for (let precision = digits + 1; precision <= 4; precision++) {
+    const reading = value.toFixed(precision);
+    if (Number(reading) < missed) return reading;
+  }
+  return '<' + missed.toFixed(digits);
+}
+
+module.exports = { siteState, structure, instrument, interpolate, formatReading };
