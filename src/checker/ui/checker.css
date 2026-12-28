@@ -161,6 +161,7 @@ svg .hit { fill: transparent; }
 .move line { stroke: var(--ink-3); stroke-width: 2; }
 .move circle { stroke: var(--accent); stroke-width: 2; fill: var(--sheet); } .move .now { fill: var(--accent); }
 .move text { fill: var(--ink); }
+.step rect:not(.hit) { fill: var(--accent); } .step[data-way=late] rect:not(.hit) { fill: var(--bad); } .step path { fill: var(--ink-2); } .step[data-whole] text, .step[data-whole] .clip { font-weight: 700; } .join { stroke: var(--ink-3); stroke-dasharray: 3 3; }
 .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 28px; font-size: .86rem; }
 
 /* Check lanes */

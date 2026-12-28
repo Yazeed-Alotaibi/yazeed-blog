@@ -3,6 +3,7 @@ import { E, run } from './engine.js';
 import { Facts, Icon, Panel, Said, Severity, useTip, useWidth } from './parts.jsx';
 import { day, dir, listed, moved, num, plural, rule, signed, t, workDays } from './words.js';
 import { Gantt } from './Timeline.jsx';
+import { Waterfall } from './Waterfall.jsx';
 
 /* One measure over the revisions. Points are the revisions; the line only joins them. */
 function Trend({ title, values, names, at, onPick, format = String }) {
@@ -82,6 +83,7 @@ export function Replay({ revisions, setPicked, picked }) {
     </Panel>
     <Panel id="events" title={at ? t('What changed since {name}', { name: frames[at - 1].name }) : t('The starting point')}>{events.length ? <ul className="events">{events.slice(0, stage ? 6 : 40).map((e, k) => <li key={k}><Severity level={e.severity} /><span><Said text={e.text} /></span></li>)}</ul> : <p>{at ? t('No major change.') : t('Later revisions are compared with this one.')}</p>}</Panel>
     {critical.length > 0 && <Panel id="critical" title={t('Critical path in this revision')} note={t('{n} with no float left.', { n: plural(critical.length, 'activity', 'activities') })}><Gantt schedule={here.schedule} rows={critical} dataDate={f.dataDate} picked={null} setPicked={i => setId(here.schedule.activities[i].id)} height="46vh" critical={f.critical} /></Panel>}
+    <Waterfall frames={frames} />
     <Panel id="milestones" title={t('Milestone dates by revision')} note={t('Calendar days moved since the first revision that has the milestone.')}>
       <div className="preview" tabIndex={0} role="region" aria-label={t('Milestones')}><table><thead><tr><th scope="col">{t('Milestone')}</th>{names.map((n, k) => <th key={n} scope="col" aria-current={k === at ? 'step' : undefined}><bdi>{n}</bdi></th>)}</tr></thead><tbody>{milestones.slice(0, 30).map(([mid, name]) => { const days = frames.map(x => x.milestones.find(m => m.id === mid)?.finish ?? null); const base = days.find(d => d !== null); return <tr key={mid}><th scope="row"><bdi>{name}</bdi></th>{days.map((d, k) => <td key={k} className="number" aria-current={k === at ? 'step' : undefined}>{d === null ? t('Not in it') : <>{day(d)}{d !== base && <small> {signed(d - base)}</small>}</>}</td>)}</tr>; })}</tbody></table></div></Panel>
     <Panel id="heat" title={t('Slip by area')} note={t('Average calendar days the finish moved since the first revision. Darker means a larger move.')}>

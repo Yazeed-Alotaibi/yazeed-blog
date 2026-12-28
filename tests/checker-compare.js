@@ -6,7 +6,7 @@ const H = require('./harness');
 const { makeActivity, makeSchedule, makeCalendar, parseIsoDay } = require('../src/checker/model.js');
 const { inspect } = require('../src/checker/checks.js');
 const { KINDS, match, compare, applyBaseline, changeSheet, threeWay } = require('../src/checker/compare.js');
-const { history, trackOf } = require('../src/checker/history.js');
+const { history, trackOf, waterfall } = require('../src/checker/history.js');
 const XLSX = require('../src/site/scripts/xlsx.js');
 
 const TITLE = 'Schedule comparison and history';
@@ -237,6 +237,17 @@ function results() {
   H.eq('the previous update bridges a changed ID', threeWay(plan([act('A')]), xer('A', '1'), xer('Z', '1')).length, 1);
 }
 
+function steps() {
+  H.suite('waterfall');
+  const moves = values => waterfall(values).map(s => [s.from, s.to, s.move, s.since]);
+  H.deep('each step starts where the last one ended', moves([10, 14, 12]), [[null, 10, null, null], [10, 14, 4, 0], [14, 12, -2, 1]]);
+  H.deep('a missing date is not a move, and the next step says what it is measured from', moves([10, null, 13]), [[null, 10, null, null], [null, null, null, null], [10, 13, 3, 0]]);
+  H.deep('a late first date has nothing to move from', moves([null, 5, 5]), [[null, null, null, null], [null, 5, null, null], [5, 5, 0, 1]]);
+  const values = [100, 131, null, 120, 142];
+  H.eq('the steps add up to the whole move', waterfall(values).reduce((sum, s) => sum + (s.move || 0), 0), 42);
+  H.deep('nothing to draw', waterfall([]), []);
+}
+
 function revisions() {
   H.suite('history');
   const rev = (name, activities, dataDate, extra = {}) => { const schedule = plan(activities, { project: { dataDate }, ...extra }); return { name, schedule, report: inspect(schedule) }; };
@@ -335,7 +346,7 @@ function speed() {
   H.check('20,000 activities in under 3 seconds', ms < 3000, `${ms.toFixed(0)} ms`);
 }
 
-function run() { changeKinds(); links(); matching(); results(); revisions(); speed(); }
+function run() { changeKinds(); links(); matching(); results(); steps(); revisions(); speed(); }
 
 module.exports = { title: TITLE, run };
 

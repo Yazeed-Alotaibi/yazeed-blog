@@ -289,4 +289,17 @@ function recovery(list, steps) {
   return { r, from: list[r - 1].name, to: list[r].name, finishVariance: summary.finishVariance, facts: summary.recovery };
 }
 
-module.exports = { history, trackOf };
+/* One date through the revisions, as steps that add up to the whole move. Where
+   a revision has no date there is no step, and the next one is measured from
+   the last date known. `since` is the revision that date came from. */
+function waterfall(values) {
+  let since = null;
+  return values.map((to, r) => {
+    if (to === null) return { r, from: null, to, move: null, since: null };
+    const step = since === null ? { r, from: null, to, move: null, since } : { r, from: values[since], to, move: to - values[since], since };
+    since = r;
+    return step;
+  });
+}
+
+module.exports = { history, trackOf, waterfall };

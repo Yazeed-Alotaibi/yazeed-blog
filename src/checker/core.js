@@ -8,7 +8,7 @@ const { openFile, fromTable } = require('./import.js');
 const { FIELDS, toDay } = require('./table.js');
 const checks = require('./checks.js');
 const compare = require('./compare.js');
-const { history, trackOf } = require('./history.js');
+const { history, trackOf, waterfall } = require('./history.js');
 const review = require('./review.js');
 const group = require('./group.js');
 const network = require('./network.js');
@@ -52,4 +52,4 @@ async function run(job, input) {
   }
 }
 
-module.exports = { ...model, ...checks, ...compare, trackOf, review, group, network, tree, views, words: require('./review-text.js'), demo, xlsx, FIELDS, toDay, run };
+module.exports = { ...model, ...checks, ...compare, trackOf, waterfall, review, group, network, tree, views, words: require('./review-text.js'), demo, xlsx, FIELDS, toDay, run };

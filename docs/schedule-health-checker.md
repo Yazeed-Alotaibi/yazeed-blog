@@ -20,7 +20,8 @@ the tool.
    **Timeline** draws the dates in the file. **Network** draws the critical
    activities and the links between them.
 4. Add earlier revisions. **Compare** lists what changed. **Replay** steps
-   through every revision.
+   through every revision and shows how far each one moved the finish or a
+   milestone.
 5. **Review** drafts comments. Accept, edit or reject each one, then download
    the register or print a report as a PDF.
 
@@ -301,8 +302,7 @@ calculated with the predecessor's calendar.
 
 ## Not built
 
-`.mpp` files, a
-variance waterfall, right-to-left layout inside
+`.mpp` files, right-to-left layout inside
 Arabic Excel files, comment trends between
 reviews, two replays side by side, image export of charts, stored projects.
 
