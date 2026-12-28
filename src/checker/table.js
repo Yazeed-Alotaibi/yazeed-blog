@@ -126,7 +126,7 @@ async function zipText(bytes, zip, name) {
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const unescapeXml = text => text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (all, hex, dec, name) => {
-  if (name) return ENTITIES[name] ?? all;
+  if (name) return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : all;
   const code = parseInt(hex || dec, hex ? 16 : 10);
   return code <= 0x10ffff ? String.fromCodePoint(code) : '';
 });
@@ -166,7 +166,7 @@ function sheetRows(xml, strings) {
       const raw = /<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(c[2] || '')?.[1];
       let value = '';
       if (type === 'inlineStr') value = plainText(c[2] || '');
-      else if (raw === undefined || type === 'e') value = '';
+      else if (raw === undefined || !raw.trim() || type === 'e') value = '';
       else if (type === 's') value = strings[Number(raw)] ?? '';
       else if (type === 'str' || type === 'd') value = unescapeXml(raw);
       else if (type === 'b') value = raw === '1' ? 'Yes' : 'No';
@@ -177,6 +177,17 @@ function sheetRows(xml, strings) {
   }
   return rows;
 }
+
+const zipPath = target => {
+  const raw = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
+  const parts = [];
+  for (const part of raw.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') parts.pop();
+    else parts.push(part);
+  }
+  return parts.join('/');
+};
 
 async function readXlsx(bytes) {
   const zip = zipEntries(bytes);
@@ -194,7 +205,7 @@ async function readXlsx(bytes) {
   let best = null;
   for (const [, tag] of sheets) {
     const target = targets.get(attribute(tag, 'id')) || '';
-    const path = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
+    const path = zipPath(target);
     const xml = await zipText(bytes, zip, path);
     if (!xml) continue;
     const rows = sheetRows(xml, strings);
@@ -305,7 +316,7 @@ function toDays(value, hoursPerDay, headerUnit) {
 }
 
 const headerUnit = label => {
-  const unit = /\b(h|hrs?|hours|w|wks?|weeks|months)\b/i.exec(text(label))?.[1];
+  const unit = /\b(minutes?|mins?|min|m|h|hrs?|hours|w|wks?|weeks|months)\b/i.exec(text(label))?.[1];
   return unit ? unit.toLowerCase() : 'd';
 };
 
@@ -349,8 +360,9 @@ function dateOrder(values) {
 function toDay(value, order, date1904) {
   if (typeof value === 'number' || /^\d{5}(?:\.\d+)?$/.test(text(value))) {
     const serial = Number(value);
-    if (serial < 1) return NaN;
-    return Math.floor(serial) + (date1904 ? 1462 : 0) - 25569;
+    if (!Number.isFinite(serial) || serial < 1) return NaN;
+    const day = Math.floor(serial) + (date1904 ? 1462 : 0) - 25569;
+    return day > 2932896 ? NaN : day;
   }
   const source = text(value);
   if (!source || /^(?:na|n\/a|-+)$/i.test(source)) return null;
@@ -371,13 +383,17 @@ function parseLink(token, ids, hoursPerDay) {
     const lag = m[3] ? toDays(m[3].replace(/\s+/g, ''), hoursPerDay) : 0;
     return { id: m[1], type: m[2].toUpperCase(), lag: Number.isNaN(lag) ? null : lag };
   }
+  m = /^(.+?)\s*:\s*([+-]?\s*\d.*)$/.exec(source);
+  if (m && ids.has(m[1])) {
+    const lag = toDays(m[2].replace(/\s+/g, ''), hoursPerDay);
+    return { id: m[1], type: 'FS', lag: Number.isNaN(lag) ? null : lag };
+  }
   m = /^(.+?)\s*([+-]\s*\d.*)$/.exec(source);
   if (m && ids.has(m[1])) {
     const lag = toDays(m[2].replace(/\s+/g, ''), hoursPerDay);
     return { id: m[1], type: 'FS', lag: Number.isNaN(lag) ? null : lag };
   }
-  m = /^(.+?)\s*:/.exec(source);
-  return m && ids.has(m[1]) ? { id: m[1], type: 'FS', lag: 0 } : null;
+  return null;
 }
 /* Split before tidying the spaces, which would join one line to the next. */
 const linkTokens = value => String(value ?? '').split(/[,;\r\n]/).map(text).filter(Boolean);
