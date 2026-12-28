@@ -20,6 +20,8 @@ const { clock, makeCalendar } = require('./model.js');
 /* Past these the dates mean nothing and the calendars would fill the memory. */
 const MOST_DAYS = 1e6;
 const LAST_DAY = 4e6;
+const invalidDay = day => day !== null && (!Number.isFinite(day) || day < 0 || day >= LAST_DAY);
+const dateError = () => ({ ok: false, reason: 'The dates run too far into the future to calculate with.' });
 const MOMENT = 1e-7;
 
 function graph(schedule) {
@@ -95,6 +97,7 @@ function calculate(schedule, options = {}) {
   if (activities.some(a => Math.max(a.duration, a.remaining) > MOST_DAYS) || links.some(l => Math.abs(l.lag) > MOST_DAYS)) {
     return { ok: false, reason: 'A duration or lag is too long to calculate with.' };
   }
+  if (links.some(link => link.lag === null)) return { ok: false, reason: 'Some links have no readable lag.' };
   const clocks = options.clocks || new Map();
   const fallback = schedule.calendars.values().next().value || makeCalendar();
   const clockOf = a => {
@@ -109,6 +112,11 @@ function calculate(schedule, options = {}) {
   }
   const dataDate = schedule.project.dataDate ?? (first === Infinity ? 20000 : first);
   const useConstraints = options.constraints !== false;
+  /* The clock grows its working-day table from day zero on every lookup. */
+  if (invalidDay(dataDate) || activities.some(a =>
+    invalidDay(a.actualStart) || invalidDay(a.actualFinish) ||
+    (a.status === 'done' && (invalidDay(a.start) || invalidDay(a.finish))) ||
+    (useConstraints && a.constraints.some(c => invalidDay(c.date))))) return dateError();
   const n = activities.length;
   const work = activities.map(a => {
     const left = a.status === 'done' || a.type === 'start' || a.type === 'finish' ? 0 : a.remaining ?? a.duration ?? 0;
@@ -129,17 +137,18 @@ function calculate(schedule, options = {}) {
       continue;
     }
     let begin = dataDate;
+    let reachDriver = -1;
     let reach = -Infinity;  /* the earliest finish that a finish link or date allows */
     for (const k of net.before[i]) {
       const link = links[k];
       const p = link.from;
       if (!counts(p)) continue;
       const theirs = clockOf(activities[p]);
-      const lag = link.lag || 0;
+      const lag = link.lag;
       const from = link.type === 'SS' || link.type === 'SF' ? (activities[p].status === 'open' ? es[p] : activities[p].actualStart ?? es[p]) : ef[p];
       let point = lag ? theirs.add(from, lag, false) : from;
       if (link.type === 'FF' || link.type === 'SF') {
-        reach = Math.max(reach, point);
+        if (point > reach) { reach = point; reachDriver = k; }
         if (work[i]) point = time.add(point, -work[i], true);
       }
       if (point > begin + 1e-9) { begin = point; driver[i] = k; }
@@ -150,19 +159,25 @@ function calculate(schedule, options = {}) {
         const soonest = c.type === 'snet' || c.type === 'so' ? c.date : c.type === 'fnet' || c.type === 'fo' ? (work[i] ? time.add(c.date + 1, -work[i], true) : c.date + 1) : -Infinity;
         /* When the date holds the start, no link drives it. */
         if (soonest > begin) { if (time.worked(soonest) > time.worked(begin) + 1e-9) driver[i] = -1; begin = soonest; }
-        if (c.type === 'fnet' || c.type === 'fo') reach = Math.max(reach, c.date + 1);
+        if ((c.type === 'fnet' || c.type === 'fo') && c.date + 1 > reach) { reach = c.date + 1; reachDriver = -1; }
       }
       for (const c of a.constraints) {
         if (c.date === null) continue;
         /* The link that would have driven it stays on the path, so that the
            path test can show the fixed date does not move. */
         if (c.type === 'ms') { begin = c.date; reach = -Infinity; }
-        if (c.type === 'mf') { begin = work[i] ? time.add(c.date + 1, -work[i], true) : c.date + 1; reach = c.date + 1; }
+        if (c.type === 'mf') { reachDriver = -1; begin = work[i] ? time.add(c.date + 1, -work[i], true) : c.date + 1; reach = c.date + 1; }
       }
     }
     if (milestone(i)) es[i] = ef[i] = a.type === 'start' ? time.add(begin, 0, true) : begin;
-    else { es[i] = time.add(begin, 0, true); ef[i] = Math.max(time.add(es[i], work[i], false), reach); }
-    if (!(ef[i] < LAST_DAY)) return { ok: false, reason: 'The dates run too far into the future to calculate with.' };
+    else {
+      es[i] = time.add(begin, 0, true);
+      const finish = time.add(es[i], work[i], false);
+      /* A finish link can extend into a day off without moving the start. */
+      if (reach > finish + 1e-9 && reachDriver >= 0) driver[i] = reachDriver;
+      ef[i] = Math.max(finish, reach);
+    }
+    if (invalidDay(ef[i])) return dateError();
   }
 
   /* The finish is the last unfinished work. Finished work counts only when
@@ -199,13 +214,13 @@ function calculate(schedule, options = {}) {
         if (a.status !== 'open') continue;
         if (work[i] || a.type === 'start') point = inShift(time, point);
         startLimit = Math.min(startLimit, point);
-        if (work[i]) point = time.add(point, work[i], true);
+        if (work[i]) point = time.add(point, work[i], false);
       }
       limit = Math.min(limit, point);
     }
     if (useConstraints && a.status !== 'done') {
       const latest = c => work[i] || a.type === 'start' ? inShift(time, c.date) : c.date;
-      const byStart = c => work[i] ? time.add(latest(c), work[i], true) : latest(c);
+      const byStart = c => work[i] ? time.add(latest(c), work[i], false) : latest(c);
       for (const c of a.constraints) {
         if (c.date === null) continue;
         if (c.type === 'fnlt' || c.type === 'fo' || c.type === 'mf') limit = Math.min(limit, c.date + 1);
