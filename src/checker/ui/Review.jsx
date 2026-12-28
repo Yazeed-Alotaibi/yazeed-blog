@@ -67,6 +67,7 @@ export function Review({ revision, comments, setComments, setPicked, demo }) {
   const [message, setMessage] = useState('');
   const file = useRef(null);
   const list = comments.list;
+  useEffect(() => { setOpen(null); setChosen(new Set()); setShow(''); setMessage(''); }, [revision.key]);
   const meta = { ...form, revision: revision.name, today: today(), dueDate: E.parseIsoDay(form.dueDate) };
   /* A saved review names its revision but not the key this page gave it. */
   const same = comments.revision === null ? comments.meta?.revision === revision.name : comments.revision === revision.key;

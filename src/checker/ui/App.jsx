@@ -20,6 +20,8 @@ const VIEWS = [
 ];
 const NO_FILTER = { check: '', wbs: '', q: '', show: 'all' };
 const NO_COMMENTS = { list: [], meta: null, revision: null, form: null };
+const projectKeyOf = r => r && (r.schedule.project.name || r.schedule.project.id || r.file || r.name);
+const dirtyReview = review => !!review && review.list.some(c => c.edited || c.decision !== 'draft');
 let serial = 0;
 
 /* Named in the language it switches to, so either reader can find it. */
@@ -44,14 +46,21 @@ function App() {
   const [filter, setFilter] = useState(NO_FILTER);
   const [picked, setPicked] = useState(null);
   const [settings, setSettings] = useState({ ...E.DEFAULTS });
-  const [demo, setDemo] = useState(null);
-  const [comments, setComments] = useState(NO_COMMENTS);
+  const [reviews, setReviews] = useState(() => new Map());
   const [over, setOver] = useState(false);
   const [menu, setMenu] = useState(false);
   const [working, setWorking] = useState(false);
   const [decisions, setDecisions] = useState(() => new Map());  /* 'base>current' -> the reader's own matches */
   const narrow = useMedia('(max-width: 60rem)');
   const main = useRef(null);
+  const revision = revisions.find(r => r.key === current);
+  const demo = revision ? revision.demo || null : null;
+  const activeProject = revision ? projectKeyOf(revision) : null;
+  const comments = activeProject !== null ? reviews.get(activeProject) || NO_COMMENTS : NO_COMMENTS;
+  const setComments = next => {
+    if (activeProject === null) return;
+    setReviews(before => { const map = new Map(before); map.set(activeProject, next); return map; });
+  };
 
   /* Every revision is judged with the same settings and the same baseline. */
   async function judge(list, nextSettings = settings, nextBaseline = baseline, matched = decisions) {
@@ -86,12 +95,11 @@ function App() {
     try {
       const project = E.demo.DEMOS.find(d => d.key === key);
       const built = await run('demo', { key, settings });
-      const list = built.map(r => ({ key: ++serial, name: r.name, file: 'Made-up project', source: r.schedule, schedule: r.schedule, report: r.report }));
+      const list = built.map(r => ({ key: ++serial, name: r.name, file: 'Made-up project', source: r.schedule, schedule: r.schedule, report: r.report, demo: { name: project.name, contractor: project.contractor } }));
       setRevisions(list);
       setBaseline(null);
       /* Open the update where the trouble shows, not the tidy recovery. */
       setCurrent(list[Math.max(0, list.length - (list.length > 2 ? 2 : 1))].key);
-      setDemo(project);
       setView('overview');
       setFilter(NO_FILTER);
     } catch (error) { files.setProblem(error.message); }
@@ -120,16 +128,26 @@ function App() {
     setDecisions(next);
     if (baseline !== null && pair.startsWith(baseline + '>')) setRevisions(await judge(revisions, settings, baseline, next));
   }
-  function remove(key) {
+  async function remove(key) {
+    const gone = revisions.find(r => r.key === key);
     const list = revisions.filter(r => r.key !== key);
-    setRevisions(list);
     setPicked(null);
     if (key === baseline) setBaseline(null);
     if (key === current) setCurrent(list.length ? list[list.length - 1].key : null);
+    if (key === baseline) {
+      setRevisions(list);
+      setWorking(true);
+      try { setRevisions(await judge(list, settings, null)); } catch (error) { files.setProblem(error.message); }
+      setWorking(false);
+    } else setRevisions(list);
+    if (gone) {
+      const project = projectKeyOf(gone);
+      if (!list.some(r => projectKeyOf(r) === project)) setReviews(before => { if (!before.has(project)) return before; const map = new Map(before); map.delete(project); return map; });
+    }
   }
   function clear() {
-    if (comments.list.some(c => c.edited || c.decision !== 'draft') && !confirm(t('Close every schedule and delete the review comments? Save the review first if you need it.'))) return;
-    setRevisions([]); setCurrent(null); setBaseline(null); setDemo(null); setPicked(null); setFilter(NO_FILTER); setComments(NO_COMMENTS); setView('overview');
+    if ([...reviews.values()].some(dirtyReview) && !confirm(t('Close every schedule and delete the review comments? Save the review first if you need it.'))) return;
+    setRevisions([]); setCurrent(null); setBaseline(null); setPicked(null); setFilter(NO_FILTER); setReviews(new Map()); setView('overview');
   }
 
   useEffect(() => {
@@ -146,13 +164,12 @@ function App() {
   });
   /* Leaving would lose work that exists nowhere else. */
   useEffect(() => {
-    if (!comments.list.some(c => c.edited || c.decision !== 'draft')) return;
+    if (![...reviews.values()].some(dirtyReview)) return;
     const warn = e => e.preventDefault();
     addEventListener('beforeunload', warn);
     return () => removeEventListener('beforeunload', warn);
-  }, [comments]);
+  }, [reviews]);
 
-  const revision = revisions.find(r => r.key === current);
   const go = (name, patch) => {
     if (patch) setFilter({ ...NO_FILTER, ...patch });
     setView(name);
