@@ -85,6 +85,9 @@ const isWorking = (calendar, day) => {
 /* Continuous working time on one calendar. A point is a day number plus the
    fraction of that day's work already done, so part-days survive. */
 function clock(calendar) {
+  /* Match the CPM horizon. Infinity lets calculate report its usual
+     "too far" result without allocating a calendar beyond that date. */
+  const lastDay = 4e6;
   const origin = 0;
   const forward = [0];  /* working days in [origin, origin + n) */
   const perWeek = calendar.week.filter(Boolean).length;
@@ -93,6 +96,7 @@ function clock(calendar) {
   };
   const worked = point => {
     const day = Math.max(0, Math.floor(point));
+    if (!Number.isFinite(day) || day >= lastDay) return Infinity;
     grow(day + 1);
     return forward[day] + (forward[day + 1] - forward[day]) * Math.max(0, point - day);
   };
@@ -101,7 +105,14 @@ function clock(calendar) {
   const at = (amount, next) => {
     if (amount <= 0 && !next) return 0;
     const whole = next ? Math.floor(amount + 1e-9) : Math.ceil(amount - 1e-9);
-    while (forward[forward.length - 1] < whole + 1) grow(forward.length + 400 + Math.ceil(whole / perWeek));
+    if (!Number.isFinite(whole) || whole > lastDay) return Infinity;
+    while (forward[forward.length - 1] < whole + 1) {
+      if (forward.length > lastDay) {
+        if (next || forward[lastDay] < whole) return Infinity;
+        break;
+      }
+      grow(Math.min(lastDay, forward.length + 400 + Math.ceil(whole / perWeek)));
+    }
     let low = 0;
     let high = forward.length - 1;
     if (next) {
@@ -131,9 +142,11 @@ function makeActivity(fields) {
   };
 }
 
-/* Fill in what follows from the activities themselves, and nothing else. */
-function makeSchedule({ format, file = '', project = {}, activities, links = [], calendars = new Map(), notes = [] }) {
+/* Readers can declare actual-date fields even when every cell is empty.
+   Native schedules carry these fields by default, table mappings vary. */
+function makeSchedule({ format, has = {}, file = '', project = {}, activities, links = [], calendars = new Map(), notes = [] }) {
   activities.forEach((a, i) => { a.i = i; });
+  const actualFields = has.actuals ?? ['xer', 'p6xml', 'mspdi'].includes(format);
   const some = key => activities.some(a => a[key] !== null);
   return {
     format, file,
@@ -142,7 +155,7 @@ function makeSchedule({ format, file = '', project = {}, activities, links = [],
     has: {
       links: true, constraints: true, type: true,
       duration: some('duration'), remaining: some('remaining'), totalFloat: some('totalFloat'), freeFloat: some('freeFloat'),
-      dates: some('start') || some('finish'), actuals: some('actualStart') || some('actualFinish'), percent: some('percent'),
+      dates: some('start') || some('finish'), actuals: actualFields || some('actualStart') || some('actualFinish'), percent: some('percent'),
       baseline: some('baseFinish'), resources: some('resources'), wbs: activities.some(a => a.wbs.length), id: activities.some(a => a.id)
     }
   };
