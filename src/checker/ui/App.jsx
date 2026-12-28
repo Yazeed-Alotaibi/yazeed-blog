@@ -98,7 +98,7 @@ function App() {
     keep();
     setRevisions(judged);
     setCurrent(fresh[fresh.length - 1].key);
-    if (!revisions.length) { setView('overview'); setFilter(NO_FILTER); }
+    if (!revisions.length) { setView('overview'); setFilter(NO_FILTER); setTable(TABLE); }
     setPicked(null);
   }
   const files = useImport({ onReady: add });
@@ -117,6 +117,7 @@ function App() {
       setCurrent(list[Math.max(0, list.length - (list.length > 2 ? 2 : 1))].key);
       setView('overview');
       setFilter(NO_FILTER);
+      setTable(TABLE);
     } catch (error) { files.setProblem(error.message); }
     setWorking(false);
   }

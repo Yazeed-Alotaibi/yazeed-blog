@@ -305,7 +305,13 @@ function revisions() {
   const [f0, f1] = h.frames;
   H.deep('frame figures', [f0.done, f0.total, f0.remaining, f0.finish, f1.done, f1.percentDone, f1.remaining, f1.negative, f1.worstFloat, [...f1.critical]], [0, 3, 20, D + 30, 1, 25, 10, 1, -2, ['B']]);
   H.deep('health and coverage come from the report', [f1.health, f1.coverage, f1.findings], (({ report }) => [report.score.value, report.score.coverage, report.findings.length])(second));
-  H.deep('milestones', f1.milestones, [{ id: 'M', name: 'Work M', finish: D + 42 }]);
+  H.deep('milestones', f1.milestones, [{ key: 'id:M', id: 'M', name: 'Work M', finish: D + 42 }]);
+  /* Microsoft Project's ID is a row number, so a row put in above moves it. */
+  const gate = (id, uid, name, finish) => act(id, { uid, name, type: 'finish', duration: 0, remaining: 0, finish });
+  const project = (name, activities, dataDate) => rev(name, activities, dataDate, { format: 'mspdi' });
+  const rowed = history([project('r0', [gate('1', '10', 'Handover', D + 30), gate('2', '20', 'Close', D + 60)], D), project('r1', [gate('1', '30', 'New gate', D + 10), gate('2', '10', 'Handover', D + 35), gate('3', '20', 'Close', D + 60), gate('4', '', 'No number', D + 9)], D + 7)]);
+  H.deep('a milestone in a Microsoft Project file is followed by its unique number', rowed.frames.map(f => f.milestones.filter(m => m.key === 'uid:10').map(m => [m.id, m.name, m.finish])), [[['1', 'Handover', D + 30]], [['2', 'Handover', D + 35]]]);
+  H.deep('a milestone with nothing to follow it by has no key', rowed.frames[1].milestones.map(m => m.key), ['uid:30', 'uid:10', 'uid:20', '']);
   H.deep('heat', h.heat, [
     { wbs: 'Area 1', values: [{ slip: 0, negative: 0, activities: 2 }, { slip: 8, negative: 0, activities: 2 }] },
     { wbs: 'Area 2', values: [{ slip: 0, negative: 0, activities: 1 }, { slip: 0, negative: 1, activities: 1 }] },

@@ -59,14 +59,16 @@ function trackOf({ frames, places }, revisions, id) {
 
 /* ── one activity through time ───────────────────────────────────── */
 
+/* What an activity is followed by, or '' when the file gives nothing to follow.
+   Microsoft Project's ID is a row number, so its unique number is used. */
+const keyOf = (schedule, a) => (schedule.format === 'mspdi' ? a.uid && `uid:${a.uid}` : a.id && `id:${a.id}`) || '';
+
 /* entity.at[r] is its position in revision r, or -1. entity.gone[r] says why it
    is absent: 'removed', or 'lost' when it may be there under a doubtful match. */
 function follow(list, steps) {
   const n = list.length;
   const owner = [];
   const create = () => ({ at: Array(n).fill(-1), gone: Array(n).fill(null), key: '', why: null });
-  /* Microsoft Project's ID is a row number, so its unique number is used. */
-  const keyOf = (schedule, a) => (schedule.format === 'mspdi' ? a.uid && `uid:${a.uid}` : a.id && `id:${a.id}`) || '';
   const absent = new Set();
 
   list.forEach(({ schedule }, r) => {
@@ -190,7 +192,7 @@ function frame({ name, schedule, report, dataDate, source }) {
     done: real.length - open.length, total: real.length, percentDone: real.length ? (real.length - open.length) / real.length * 100 : null,
     remaining: work.includes(null) ? null : work.reduce((sum, n) => sum + n, 0),
     logic: logic && logic.status !== 'unavailable' ? logic.found : null,
-    milestones: real.filter(isMilestone).map(a => ({ id: a.id, name: a.name, finish: a.finish ?? a.start }))
+    milestones: real.filter(isMilestone).map(a => ({ key: keyOf(schedule, a), id: a.id, name: a.name, finish: a.finish ?? a.start }))
   };
 }
 

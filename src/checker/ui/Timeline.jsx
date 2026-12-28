@@ -52,10 +52,10 @@ export function Gantt({ schedule, rows, dataDate, picked, setPicked, height = '7
   return (
     <div ref={measure}>
       <div className="gantt-tools">
-        <ul className="legend"><li><i data-kind="plain" />{t('Planned')}</li><li><i data-kind="critical" />{t('Critical (thick outline)')}</li><li><i data-kind="done" />{t('Finished')}</li>{schedule.has.baseline && <li><i data-kind="base" />{t('Baseline')}</li>}<li><i data-kind="today" />{t('Data date')}</li></ul>
+        <ul className="legend" data-image><li><i data-kind="plain" />{t('Planned')}</li><li><i data-kind="critical" />{t('Critical (thick outline)')}</li><li><i data-kind="done" />{t('Finished')}</li>{schedule.has.baseline && <li><i data-kind="base" />{t('Baseline')}</li>}<li><i data-kind="today" />{t('Data date')}</li></ul>
         <div className="actions"><button type="button" className="button" onClick={() => setZoom(z => Math.max(1, z / 1.6))} disabled={zoom <= 1}>{t('Zoom out')}</button><button type="button" className="button" onClick={() => setZoom(z => Math.min(24, z * 1.6))}>{t('Zoom in')}</button><button type="button" className="button" onClick={() => setZoom(1)} disabled={zoom === 1}>{t('Fit')}</button></div>
       </div>
-      <div className="gantt" ref={box} style={{ height: `min(${height}, ${rows.length * ROW + HEAD + 18}px)` }} role="region" aria-label={t('Timeline')} tabIndex={0} dir="ltr">
+      <div className="gantt" ref={box} data-image style={{ height: `min(${height}, ${rows.length * ROW + HEAD + 18}px)` }} role="region" aria-label={t('Timeline')} tabIndex={0} dir="ltr">
         <div style={{ width: names + track, height: rows.length * ROW + HEAD, position: 'relative' }}>
           <div className="gantt-head" style={{ height: HEAD }}><b style={{ width: names }} dir={dir()}>{t('Activity')}</b>{marks.map(m => <span key={m.day} style={{ left: names + x(m.day) }}>{m.label}</span>)}</div>
           <div className="gantt-names" style={{ width: names }}>{rows.slice(first, last).map((r, k) => <button type="button" key={r.a.i} className="gantt-name" data-selected={r.a.i === picked || undefined} style={{ top: (first + k) * ROW, height: ROW, width: names }} onClick={() => setPicked(r.a.i)}><span className="task-id">{r.a.id}</span> <bdi>{r.a.name}</bdi></button>)}</div>
@@ -92,7 +92,7 @@ export function Timeline({ revision, filter, setFilter, picked, setPicked }) {
   const [byDate, setByDate] = useState(false);
   const shown = useMemo(() => byDate ? rows.slice().sort((p, q) => (p.a.start ?? p.a.finish ?? Infinity) - (q.a.start ?? q.a.finish ?? Infinity)) : rows, [rows, byDate]);
   return (
-    <Panel id="timeline" title={shownOf(rows, all)} note={t('Dates and float come from the file. Choose an activity to see its links.')}
+    <Panel id="timeline" image={rows.length > 0 && schedule.has.dates && [revision.name]} title={shownOf(rows, all)} note={<>{t('Dates and float come from the file.')} <span data-screen>{t('Choose an activity to see its links.')}</span></>}
       actions={<label className="tick"><input type="checkbox" checked={byDate} onChange={e => setByDate(e.target.checked)} />{t('Sort by start date')}</label>}>
       <Filters {...{ revision, filter, setFilter, all }} />
       <Gantt schedule={schedule} rows={shown} dataDate={report.dataDate} picked={picked} setPicked={setPicked} />

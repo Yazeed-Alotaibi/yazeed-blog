@@ -87,12 +87,12 @@ function Diagram({ schedule, plan, picked, setPicked, hasPath }) {
   }, [picked, plan]);
   return <>
     <div className="gantt-tools">
-      <ul className="legend">{hasPath && <><li><i data-kind="critical" />{t('Longest path (thick outline)')}</li><li><i data-kind="other" />{t('Other critical activity')}</li></>}</ul>
+      <ul className="legend" data-image>{hasPath && <><li><i data-kind="critical" />{t('Longest path (thick outline)')}</li><li><i data-kind="other" />{t('Other critical activity')}</li></>}</ul>
       <div className="actions"><button type="button" className="button" onClick={() => setZoom(z => Math.max(ZOOM.least, z / ZOOM.step))} disabled={zoom <= ZOOM.least}>{t('Zoom out')}</button><button type="button" className="button" onClick={() => setZoom(z => Math.min(ZOOM.most, z * ZOOM.step))} disabled={zoom >= ZOOM.most}>{t('Zoom in')}</button><button type="button" className="button" onClick={fit}>{t('Fit')}</button></div>
     </div>
     <div className="network" ref={box} role="region" aria-label={t('Network')} tabIndex={0} dir="ltr" style={{ height: `min(70vh, ${Math.ceil(height * zoom) + 18}px)` }}>
       <div style={{ width: width * zoom, height: height * zoom }}>
-        <div className="network-sheet" style={{ width, height, transform: `scale(${zoom})` }}>
+        <div className="network-sheet" data-image style={{ width, height, transform: `scale(${zoom})` }}>
           <svg width={width} height={height} aria-hidden="true">
             <defs><marker id="net-arrow" viewBox="0 0 6 6" refX="1" refY="3" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 6 3 0 6Z" /></marker></defs>
             {lines.map(({ e, path, x, y }) => (
@@ -132,16 +132,16 @@ export function Network({ revision, picked, setPicked }) {
   const plan = useMemo(() => E.network.layout(schedule, shown, path), [schedule, shown, path]);
   const said = plural(total, 'activity', 'activities');
   return (
-    <Panel id="network" title={t('Network of critical work')}
+    <Panel id="network" image={shown.length > 0 && [revision.name]} title={t('Network of critical work')}
       note={view === 'critical' ? `${t('{n} with float of 0 or less in the file.', { n: said })}${report.cpm.ok ? ` ${t('The longest path is the one this page calculates.')}` : ''}` : t('{n} on the longest path to the finish, as this page calculates it. Dates and float come from the file.', { n: said })}
       actions={<div className="chips" role="group" aria-label={t('Show')}>{VIEWS.map(([key, name]) => <button type="button" key={key} aria-pressed={view === key} onClick={() => setWanted(key)}>{t(name)}</button>)}</div>}>
       {!report.cpm.ok && <p>{t('The page could not calculate its own critical path.')} {reason(report.cpm.reason)}</p>}
       {shown.length ? <>
-        <p>{t('A line is finish-to-start unless it says otherwise. A number after the type is the lag in working days. Choose an activity to see its details.')}</p>
-        {shown.length < total && <p>{t('Only {n} are drawn: the longest path first, then the work that starts soonest.', { n: plural(shown.length, 'activity', 'activities') })}</p>}
-        {plan.alone.length > 0 && <p>{t('{n} at the bottom with no link to the others drawn here.', { n: plural(plan.alone.length, 'activity', 'activities') })}</p>}
-        {plan.missing > 0 && view === 'critical' && <p>{t('The longest path also has {n} not drawn here. A dotted line marks a break in it. “Longest path only” shows all of it.', { n: plural(plan.missing, 'activity', 'activities') })}</p>}
-        {plan.edges.some(e => e.loop) && <p>{t('A dashed line closes a loop.')}</p>}
+        <p data-image>{t('A line is finish-to-start unless it says otherwise. A number after the type is the lag in working days.')} <span data-screen>{t('Choose an activity to see its details.')}</span></p>
+        {shown.length < total && <p data-image>{t('Only {n} are drawn: the longest path first, then the work that starts soonest.', { n: plural(shown.length, 'activity', 'activities') })}</p>}
+        {plan.alone.length > 0 && <p data-image>{t('{n} at the bottom with no link to the others drawn here.', { n: plural(plan.alone.length, 'activity', 'activities') })}</p>}
+        {plan.missing > 0 && view === 'critical' && <p data-image>{t('The longest path also has {n} not drawn here. A dotted line marks a break in it. “Longest path only” shows all of it.', { n: plural(plan.missing, 'activity', 'activities') })}</p>}
+        {plan.edges.some(e => e.loop) && <p data-image>{t('A dashed line closes a loop.')}</p>}
         <Diagram key={view} {...{ schedule, plan, picked, setPicked }} hasPath={path.length > 0} />
       </> : <p className="empty">{view === 'critical' ? schedule.has.totalFloat ? t('No unfinished activity has float of 0 or less.') : t('This file does not state total float.') : t('There is no longest path to draw.')}</p>}
     </Panel>

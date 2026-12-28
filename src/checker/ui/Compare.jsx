@@ -2,21 +2,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { E, run, saveSheet, fileName } from './engine.js';
 import { DataTable, Facts, Panel, Said, SEVERITY, Severity, useTip, useWidth } from './parts.jsx';
 import { changesSheet } from './sheets.js';
-import { changed, day, facing, heard, listed, moved, plural, t } from './words.js';
+import { changed, day, dir, facing, heard, listed, moved, plural, t } from './words.js';
 import { Gantt } from './Timeline.jsx';
 
 /* Two dates per milestone on one time axis: hollow before, filled now. */
+const MOST = 24;
 function Moves({ list }) {
   const [ref, width] = useWidth();
   const [tip, tipProps] = useTip();
-  const rows = list.filter(m => m.from !== null && m.to !== null).sort((a, b) => a.to - b.to).slice(0, 24);
+  const dated = list.filter(m => m.from !== null && m.to !== null).sort((a, b) => a.to - b.to);
+  const rows = dated.slice(0, MOST);
   if (!rows.length) return <p>{t('No milestone with a date appears in both revisions.')}</p>;
   const names = Math.min(260, width * .42);
   const low = Math.min(...rows.flatMap(m => [m.from, m.to]));
   const high = Math.max(...rows.flatMap(m => [m.from, m.to]));
   const x = d => names + 12 + (d - low) / Math.max(1, high - low) * (width - names - 84);
-  return <div ref={ref} className="chart" dir="ltr">
+  return <div ref={ref} className="chart" dir="ltr" data-image>
     <ul className="legend"><li><i data-kind="before" />{t('Before')}</li><li><i data-kind="now" />{t('Now')}</li></ul>
+    {dated.length > MOST && <p dir={dir()}>{t('The first {n} of {total} by date.', { n: MOST, total: dated.length.toLocaleString('en') })}</p>}
     <svg width={width} height={rows.length * 30 + 6} role="img" aria-label={listed(rows.map(m => `${m.name}: ${moved(m.variance)}`))}>
       {rows.map((m, k) => { const y = k * 30 + 16; return <g key={k} className="move" data-way={m.variance > 0 ? 'late' : m.variance < 0 ? 'early' : 'same'}>
         <foreignObject x="0" y={y - 14} width={names} height="28"><div className="clip" dir="auto">{m.name}</div></foreignObject>
@@ -65,6 +68,7 @@ export function Compare({ revision, revisions, setPicked, picked, decisions, dec
   const gone = new Map(value.deleted.map(b => [b, true]));
   const ganttRows = overlay.activities.filter(a => a.type !== 'summary' && a.finish !== null && a.baseFinish !== null && a.finish !== a.baseFinish).map(a => ({ a }));
   const slip = summary.finishVariance;
+  const pictured = [revision.name, t('Compared with {name}', { name: base.name })];
   return <>
     <Panel id="compare" title={slip === null ? t('What changed') : slip > 0 ? t('The finish moved {n} later', { n: plural(slip, 'day') }) : slip < 0 ? t('The finish moved {n} earlier', { n: plural(-slip, 'day') }) : t('The finish did not move')} note={t('A later date shows that work moved. It does not show who or what caused it.')}
       actions={<button type="button" className="button" onClick={() => saveSheet(changesSheet(value, base.name, revision.name), `${fileName(revision.name)} - changes since ${fileName(base.name)}`, t('Schedule changes'))}>{t('Download changes (Excel)')}</button>}>
@@ -77,7 +81,7 @@ export function Compare({ revision, revisions, setPicked, picked, decisions, dec
       {value.ambiguous.length > 30 && <p>{t('{n} more after these.', { n: value.ambiguous.length - 30 })}</p>}
       {matches.size > 0 && <button type="button" className="link" onClick={() => setMatches(new Map())}>{t('Undo my {n}', { n: plural(matches.size, 'decision') })}</button>}
     </Panel>}
-    <Panel id="moves" title={t('Milestones')} note={t('Calendar days between the two revisions.')}><Moves list={value.milestones} /></Panel>
+    <Panel id="moves" image={value.milestones.some(m => m.from !== null && m.to !== null) && pictured} title={t('Milestones')} note={t('Calendar days between the two revisions.')}><Moves list={value.milestones} /></Panel>
     <Panel id="changes" title={plural(rows.length, 'change')}>
       <div className="chips" role="group" aria-label={t('Kind of change')}><button type="button" aria-pressed={!kind} onClick={() => setKind('')}>{t('All {n}', { n: value.changes.length.toLocaleString('en') })}</button>{kinds.map(k => <button type="button" key={k.key} aria-pressed={kind === k.key} onClick={() => setKind(kind === k.key ? '' : k.key)}>{label.get(k.key)} {summary.counts[k.key].toLocaleString('en')}</button>)}</div>
       <div className="filters"><div className="field"><label htmlFor="severity">{t('Severity')}</label><select id="severity" value={severity} onChange={e => setSeverity(e.target.value)}><option value="">{t('Any severity')}</option>{Object.entries(SEVERITY).map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></div></div>
@@ -87,7 +91,7 @@ export function Compare({ revision, revisions, setPicked, picked, decisions, dec
         { key: 'from', label: t('Before'), width: 170, render: c => <span title={changed(c.kind, c.from)}>{changed(c.kind, c.from)}</span> }, { key: 'to', label: t('Now'), width: 170, render: c => <span title={changed(c.kind, c.to)}>{changed(c.kind, c.to)}</span> },
         { key: 'variance', label: t('Difference'), width: 150, number: true, render: c => c.variance === null ? '' : moved(c.variance, c.unit), sort: c => c.variance }, { key: 'action', label: t('What to check'), width: 420, render: c => <span title={heard(c.action)}><Said text={c.action} /></span> }, { key: 'wbs', data: true, label: t('WBS'), width: 260, render: c => c.wbs, sort: c => c.wbs }]} />
     </Panel>
-    {ganttRows.length > 0 && <Panel id="overlay" title={t('Moved activities on the timeline')} note={t('Thin bars show {name}.', { name: base.name })}><Gantt schedule={overlay} rows={ganttRows} dataDate={revision.report.dataDate} picked={picked} setPicked={setPicked} height="50vh" /></Panel>}
+    {ganttRows.length > 0 && <Panel id="overlay" image={pictured} title={t('Moved activities on the timeline')} note={t('Thin bars show {name}.', { name: base.name })}><Gantt schedule={overlay} rows={ganttRows} dataDate={revision.report.dataDate} picked={picked} setPicked={setPicked} height="50vh" /></Panel>}
     {third && <Panel id="three" title={t('{first}, {second} and {third}', { first: revisions[0].name, second: base.name, third: revision.name })} note={t('Finish dates side by side.')}><DataTable label={t('Three revisions')} rows={third} rowKey={r => r.id + r.name} columns={[
       { key: 'id', label: t('Activity'), width: 300, render: r => <><span className="task-id">{r.id}</span> {r.name}</>, sort: r => r.id }, ...[['baseline', revisions[0].name], ['previous', base.name], ['current', revision.name]].map(([k, n]) => ({ key: k, label: n, width: 150, number: true, brief: k === 'current', render: r => r[k] ? day(r[k].finish) : t('Not in it'), sort: r => r[k]?.finish })),
       { key: 'v', label: t('Since the first'), width: 140, number: true, brief: true, render: r => r.finishVariance === null ? '' : moved(r.finishVariance), sort: r => r.finishVariance }, { key: 'm', label: t('Since the last'), width: 140, number: true, render: r => r.finishMovement === null ? '' : moved(r.finishMovement), sort: r => r.finishMovement }]} /></Panel>}

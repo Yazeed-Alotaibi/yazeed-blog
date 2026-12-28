@@ -41,9 +41,9 @@ export function Filters({ revision, filter, setFilter, all }) {
   const on = filter.check || filter.wbs || filter.q || filter.show !== 'all';
   return (
     <div className="filters">
-      <div className="field"><label htmlFor="find">{t('Find')}</label><input id="find" type="search" placeholder={t('ID, name or WBS')} value={filter.q} onChange={e => setFilter({ ...filter, q: e.target.value })} /></div>
+      <div className="field"><label htmlFor="find">{t('Find')}</label><input id="find" type="search" maxLength={2000} placeholder={t('ID, name or WBS')} value={filter.q} onChange={e => setFilter({ ...filter, q: e.target.value })} /></div>
       <div className="field"><label htmlFor="show">{t('Show')}</label><select id="show" value={filter.show} onChange={e => setFilter({ ...filter, show: e.target.value })}>{SHOW.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></div>
-      <div className="field"><label htmlFor="check">{t('Check')}</label><select id="check" value={filter.check} onChange={e => setFilter({ ...filter, check: e.target.value })}><option value="">{t('Any check')}</option>{checks.map(c => <option key={c.key} value={c.key}>{rule(c.key).name} ({c.found})</option>)}</select></div>
+      <div className="field"><label htmlFor="check">{t('Check')}</label><select id="check" value={filter.check} onChange={e => setFilter({ ...filter, check: e.target.value })}><option value="">{t('Any check')}</option>{checks.map(c => <option key={c.key} value={c.key}>{rule(c.key).name} ({c.found ?? t('Not checked')})</option>)}</select></div>
       {named.length > 0 && <div className="field"><label htmlFor="wbs">{t('WBS')}</label><select id="wbs" value={filter.wbs} onChange={e => setFilter({ ...filter, wbs: e.target.value })}><option value="">{t('Every area')}</option>{named.map(n => <option key={n} value={n}>{n}</option>)}</select></div>}
       {on && <button type="button" className="link" onClick={() => setFilter({ check: '', wbs: '', q: '', show: 'all' })}>{t('Clear filters')}</button>}
     </div>

@@ -28,7 +28,7 @@ function Steps({ names, values }) {
   const all = [...rows, total];
   /* The thin line that carries a date down to the row where the next bar starts. */
   const joins = rows.filter(s => s.from !== null);
-  return <div ref={ref} className="chart" dir="ltr">
+  return <div ref={ref} className="chart" dir="ltr" data-image>
     <svg width={width} height={all.length * ROW + 4} role="img" aria-label={listed(all.map(s => `${s.name}: ${s.say}`))}>
       <line className="axis" x1="0" x2={width} y1={rows.length * ROW + 1} y2={rows.length * ROW + 1} />
       {joins.map(s => <line key={s.r} className="join" x1={x(s.from)} x2={x(s.from)} y1={s.since * ROW + ROW / 2} y2={s.r * ROW + ROW / 2} />)}
@@ -42,14 +42,16 @@ function Steps({ names, values }) {
     </svg>{tip}</div>;
 }
 
-export function Waterfall({ frames }) {
+export function Waterfall({ frames, project }) {
   const [chosen, setChosen] = useState(LATEST);
-  const milestones = [...new Map(frames.flatMap(f => f.milestones).filter(m => m.id).map(m => [m.id, m.name]))];
-  const at = milestones.some(([id]) => id === chosen) ? chosen : LATEST;
-  const values = frames.map(f => at === LATEST ? f.finish : f.milestones.find(m => m.id === at)?.finish ?? null);
+  const milestones = [...new Map(frames.flatMap(f => f.milestones).filter(m => m.key).map(m => [m.key, m])).values()];
+  const at = milestones.some(m => m.key === chosen) ? chosen : LATEST;
+  const values = frames.map(f => at === LATEST ? f.finish : f.milestones.find(m => m.key === at)?.finish ?? null);
   const known = values.filter(v => v !== null).length;
-  return <Panel id="waterfall" title={t('How each revision moved the date')} note={t('Calendar days. A bar shows how far one revision moved the date. It does not show who or what caused it.')}>
-    <div className="field picker"><label htmlFor="moved-date">{t('Date')}</label><select id="moved-date" value={at} onChange={e => setChosen(e.target.value)}><option value={LATEST}>{t('Latest finish in the file')}</option>{milestones.map(([id, name]) => <option key={id} value={id}>{[id, name].filter(Boolean).join(' ')}</option>)}</select></div>
+  const nameOf = ({ id, name }) => [id, name].filter(Boolean).join(' ');
+  const said = at === LATEST ? t('Latest finish in the file') : nameOf(milestones.find(m => m.key === at));
+  return <Panel id="waterfall" image={known > 1 && [project, said]} title={t('How each revision moved the date')} note={t('Calendar days. A bar shows how far one revision moved the date. It does not show who or what caused it.')}>
+    <div className="field picker"><label htmlFor="moved-date">{t('Date')}</label><select id="moved-date" value={at} onChange={e => setChosen(e.target.value)}><option value={LATEST}>{t('Latest finish in the file')}</option>{milestones.map(m => <option key={m.key} value={m.key}>{nameOf(m)}</option>)}</select></div>
     {known > 1 ? <Steps names={frames.map(f => f.name)} values={values} /> : <p>{t('Fewer than two revisions state this date.')}</p>}
   </Panel>;
 }

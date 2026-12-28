@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { save, fileName } from './engine.js';
+import { chartImage } from './image.js';
 import { dir, heard, msg, t } from './words.js';
 
 const PATHS = {
@@ -166,9 +168,27 @@ export function useTip() {
   return [tip && <div className="tip" role="status" dir={dir()} style={{ left: tip.x, top: tip.y }}>{tip.text}</div>, props];
 }
 
-export const Panel = ({ title, note, actions, children, className = '', id }) => (
+/* Saves the marked parts of its panel as a picture. `lines` say what the chart
+   is of, and the first one names the file. */
+function SaveImage({ lines }) {
+  const [state, setState] = useState('');
+  const make = async event => {
+    if (state === 'busy') return;
+    const panel = event.currentTarget.closest('.panel');
+    const cut = [...panel.querySelectorAll('[data-image]')].some(el => getComputedStyle(el).overflowY !== 'visible' && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2));
+    setState('busy');
+    try {
+      save(await chartImage(panel, [...lines, cut && t('Shows only the part that was on screen.')]), `${fileName(lines[0])} - ${fileName(panel.querySelector('h2').textContent)}.png`, 'image/png');
+      setState('');
+    } catch (error) { console.error(error); setState('failed'); }
+  };
+  return <><button type="button" className="button" aria-disabled={state === 'busy' || undefined} onClick={make}>{t('Save image')}</button><span role="status">{state === 'failed' && t('This browser could not make the image.')}</span></>;
+}
+
+/* `image` puts a Save image button on a panel that holds a chart. */
+export const Panel = ({ title, note, actions, image, children, className = '', id }) => (
   <section className={'panel ' + className} aria-labelledby={id}>
-    <header className="panel-head"><div><h2 id={id}>{title}</h2>{note && <p>{note}</p>}</div>{actions && <div className="actions">{actions}</div>}</header>
+    <header className="panel-head"><div><h2 id={id}>{title}</h2>{note && <p>{note}</p>}</div>{(actions || image) && <div className="actions">{actions}{image && <SaveImage lines={image} />}</div>}</header>
     {children}
   </section>
 );

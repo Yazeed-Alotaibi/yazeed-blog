@@ -21,7 +21,9 @@ the tool.
    activities and the links between them.
 4. Add earlier revisions. **Compare** lists what changed. **Replay** steps
    through every revision and shows how far each one moved the finish or a
-   milestone.
+   milestone. It leaves out open files that look like another project.
+   **Save image** on a chart downloads it as a PNG. The timeline saves the part
+   on screen; the network saves whole.
 5. **Review** drafts comments. Accept, edit or reject each one, then download
    the register or print a report as a PDF.
 
@@ -304,7 +306,7 @@ calculated with the predecessor's calendar.
 
 `.mpp` files, right-to-left layout inside
 Arabic Excel files, comment trends between
-reviews, two replays side by side, image export of charts, stored projects.
+reviews, two replays side by side, stored projects.
 
 ## Next steps
 

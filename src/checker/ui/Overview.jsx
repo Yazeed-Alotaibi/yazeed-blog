@@ -32,7 +32,7 @@ function Histogram({ values, step, limit, title }) {
   const height = width > 480 ? 270 : 150;
   const name = k => { const b = k + low; return b === 0 ? '0' : b === low && b < 0 ? t('below {n}', { n: num((low + 1) * step) }) : b === high ? t('over {n}', { n: (high - 1) * step }) : t('{from} to {to}', b < 0 ? { from: num(b * step), to: num((b + 1) * step - 1) } : { from: (b - 1) * step + 1, to: b * step }); };
   return (
-    <div ref={ref} className="chart" dir="ltr">
+    <div ref={ref} className="chart" dir="ltr" data-image>
       <svg width={width} height={height + 26} role="img" aria-label={`${title}. ${listed(bins.map((n, k) => n ? `${k + low === 0 ? t('{n} days', { n: 0 }) : name(k)}: ${n}` : '').filter(Boolean))}`}>
         <line className="axis" x1="0" x2={width} y1={height} y2={height} />
         {bins.map((n, k) => n > 0 && <rect key={k} data-kind={k + low < 0 ? 'bad' : (k + low - 1) * step >= limit ? 'high' : 'plain'} x={k * w + 1} width={Math.max(1, w - 2)} rx="3" y={height - n / most * (height - 22)} height={n / most * (height - 22)} />)}
@@ -79,10 +79,10 @@ export function Overview({ revision, go, settings, chooseBaseline, baseline, rev
   const straight = schedule.links.length ? schedule.links.filter(l => l.type === 'FS').length / schedule.links.length * 100 : null;
   return (
     <div className="bento">
-      <Panel id="score" title={t('Schedule health')} className="score" actions={<button type="button" className="link" onClick={() => go('checks')}>{t('How it is worked out')}</button>}>
-        <Dial value={score.value} />
-        <p>{score.value === null ? t('Too few checks could run to give a score.') : t('This site’s own score out of 100. It is not an official DCMA or GAO result.')}</p>
-        <Facts items={[[t('Checks covered'), percent(score.coverage), t('by weight')], [t('Confidence'), heard(score.confidence)], [t('Not checked'), missing]]} />
+      <Panel id="score" image={score.value !== null && [revision.name]} title={t('Schedule health')} className="score" actions={<button type="button" className="link" onClick={() => go('checks')}>{t('How it is worked out')}</button>}>
+        <div data-image><Dial value={score.value} /></div>
+        <p data-image>{score.value === null ? t('Too few checks could run to give a score.') : t('This site’s own score out of 100. It is not an official DCMA or GAO result.')}</p>
+        <div data-image><Facts items={[[t('Checks covered'), percent(score.coverage), t('by weight')], [t('Confidence'), heard(score.confidence)], [t('Not checked'), missing]]} /></div>
       </Panel>
       <Panel id="first" title={t('What to look at first')} className="first">
         {top.length ? <ol className="first-list">{top.map(c => ({ ...c, say: rule(c.key) })).map(c => (
@@ -106,7 +106,7 @@ export function Overview({ revision, go, settings, chooseBaseline, baseline, rev
         {ranked.length ? <ul className="bars">{ranked.slice(0, 8).map(c => <li key={c.key}><button type="button" onClick={() => go('activities', { check: c.key })}><span>{rule(c.key).name}</span><i style={{ '--part': c.found / most }} /><b>{c.found.toLocaleString('en')}</b></button></li>)}</ul> : <p>{t('Nothing found.')}</p>}
         {ranked.length > 8 && <button type="button" className="link" onClick={() => go('checks')}>{t('{n} with findings', { n: plural(ranked.length - 8, 'more check') })}</button>}
       </Panel>
-      <Panel id="float" title={shape === 'float' ? t('Float in unfinished work') : t('Length of unfinished work')} className="float"
+      <Panel id="float" image={(shape === 'float' ? float : lengths).length > 0 && [revision.name]} title={shape === 'float' ? t('Float in unfinished work') : t('Length of unfinished work')} className="float"
         note={shape === 'float' ? float.length ? t('Working days of total float, as stated in the file. {n} below zero.', { n: plural(float.filter(f => f < -0.01).length, 'activity', 'activities') }) : '' : `${t('Planned working days.')} ${spread(lengths, settings.longTask)}`}
         actions={<div className="chips" role="group" aria-label={t('Show')}><button type="button" aria-pressed={shape === 'float'} onClick={() => setShape('float')}>{t('Float')}</button><button type="button" aria-pressed={shape === 'length'} onClick={() => setShape('length')}>{t('Duration')}</button></div>}>
         {(shape === 'float' ? float : lengths).length ? <Histogram key={shape} values={shape === 'float' ? float : lengths} step={5} limit={shape === 'float' ? settings.highFloat : settings.longTask} title={shape === 'float' ? t('Total float') : t('Duration')} /> : <p>{shape === 'float' ? t('This file does not state total float.') : t('This file does not state durations.')}</p>}

@@ -26,7 +26,7 @@ button { cursor: pointer; }
 .button:hover { border-color: var(--accent); }
 .button.primary, .icon-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .button.primary:hover { background: color-mix(in oklch, var(--accent), var(--ink) 16%); }
-button:disabled { opacity: .5; cursor: not-allowed; }
+button:is(:disabled, [aria-disabled=true]) { opacity: .5; cursor: not-allowed; }
 .link { min-height: 44px; padding: 0; background: none; border: 0; color: var(--accent); font-weight: 600; text-align: start; text-decoration: underline; text-underline-offset: 3px; }
 .icon-button { width: 44px; flex: none; background: none; border: 1px solid var(--rule-2); border-radius: 6px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
