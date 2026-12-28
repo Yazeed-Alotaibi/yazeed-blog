@@ -205,8 +205,8 @@ reviews, two replays side by side, image export of charts, stored projects.
 
 ## Handover
 
-Everything is on the branch until the owner approves publishing. Run
-`node tools/check.js` before a commit. To add a check: add the rule to
+Published on 28 December 2026; see [LOG.md](LOG.md). For the whole site, see
+[HANDOVER.md](HANDOVER.md). Run `node tools/check.js` before a commit. To add a check: add the rule to
 `RULES`, its Arabic to `review-text.js` and `ui/ar.js`, a known-answer test to
 `tests/checker-engine.js`, and update the count in both guides. The tests fail
 if one of these is missing.

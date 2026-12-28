@@ -71,6 +71,8 @@ script blocks, so they test what visitors actually run rather than a copy of it.
 | `docs/superpowers/specs/2026-08-06-concurrent-agents-design.md` | Approved design for running Claude Code and Codex on this repository simultaneously |
 | `docs/superpowers/specs/2026-08-06-wbs-estimation-toolkit-design.md` | Approved design for the WBS Estimation Toolkit, since retired into the redirect stub |
 | `docs/schedule-health-checker.md` | The schedule checker: use, design, method, sources, test evidence, what is not verified, next steps |
+| `docs/HANDOVER.md` | Where the site stands: what is live, how to publish and undo, open work. Start here |
+| `docs/LOG.md` | What shipped and when, newest first, with the checks and decisions |
 | `docs/INDEX.md` | This file |
 
 ## Design
