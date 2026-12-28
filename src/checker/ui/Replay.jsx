@@ -31,10 +31,14 @@ export function Replay({ revisions, setPicked, picked }) {
   useEffect(() => {
     if (revisions.length < 2) return;
     let live = true;
-    run('history', { revisions: revisions.map(r => ({ name: r.name, schedule: r.schedule, report: r.report })) }).then(v => { if (live) { setData(v); setAt(v.frames.length - 1); } }, e => { if (live) setProblem(e.message); });
+    setData(null);
+    setProblem('');
+    setAt(0);
+    run('history', { revisions: revisions.map(r => ({ name: r.name, schedule: r.schedule, report: r.report })) }).then(v => { if (live) { setData({ revisions, value: v }); setAt(v.frames.length - 1); } }, e => { if (live) setProblem(e.message); });
     return () => { live = false; setPlaying(false); };
   }, [revisions]);
-  const last = data ? data.frames.length - 1 : 0;
+  const history = data && data.revisions === revisions ? data.value : null;
+  const last = history ? history.frames.length - 1 : 0;
   useEffect(() => {
     if (!playing) return;
     if (at >= last) { setPlaying(false); return; }
@@ -46,17 +50,17 @@ export function Replay({ revisions, setPicked, picked }) {
   useEffect(() => { if (!stage) return; const leave = e => { if (e.key === 'Escape' && !document.fullscreenElement) setStage(false); }; document.addEventListener('keydown', leave); return () => document.removeEventListener('keydown', leave); }, [stage]);
   if (revisions.length < 2) return <Panel id="replay" title={t('Add a revision to replay the project')}><p>{t('Open two or more updates of the same project. The page steps through them and shows when each problem appeared.')}</p></Panel>;
   if (problem) return <p className="problem" role="alert"><Said text={problem} /></p>;
-  if (!data) return <p className="busy" role="status"><span className="sweep" aria-hidden="true" />{t('Lining up the revisions')}</p>;
-  const { frames } = data;
+  if (!history) return <p className="busy" role="status"><span className="sweep" aria-hidden="true" />{t('Lining up the revisions')}</p>;
+  const { frames } = history;
   const f = frames[at];
   const here = revisions[f.source];
   const names = frames.map(x => x.name);
   const critical = here.schedule.activities.filter(a => a.type !== 'summary' && f.critical.has(a.id)).sort((p, q) => (p.start ?? 0) - (q.start ?? 0)).map(a => ({ a }));
-  const events = data.events.filter(e => e.r === at);
+  const events = history.events.filter(e => e.r === at);
   const milestones = [...new Map(frames.flatMap(x => x.milestones).map(m => [m.id, m.name]))];
-  const worst = Math.max(1, ...data.heat.flatMap(h => h.values.map(v => Math.abs(v?.slip || 0))));
-  const rise = data.issues.filter(i => i.first === at);
-  const track = id ? E.trackOf(data, revisions, id) : null;
+  const worst = Math.max(1, ...history.heat.flatMap(h => h.values.map(v => Math.abs(v?.slip || 0))));
+  const rise = history.issues.filter(i => i.first === at);
+  const track = id ? E.trackOf(history, revisions, id) : null;
   const move = n => { setPlaying(false); setAt(Math.max(0, Math.min(last, n))); };
   const present = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await box.current.requestFullscreen(); } catch { setStage(!stage); } };
   return <div ref={box} className={stage ? 'stage' : undefined}>
@@ -81,7 +85,7 @@ export function Replay({ revisions, setPicked, picked }) {
     <Panel id="milestones" title={t('Milestone dates by revision')} note={t('Calendar days moved since the first revision that has the milestone.')}>
       <div className="preview" tabIndex={0} role="region" aria-label={t('Milestones')}><table><thead><tr><th scope="col">{t('Milestone')}</th>{names.map((n, k) => <th key={n} scope="col" aria-current={k === at ? 'step' : undefined}><bdi>{n}</bdi></th>)}</tr></thead><tbody>{milestones.slice(0, 30).map(([mid, name]) => { const days = frames.map(x => x.milestones.find(m => m.id === mid)?.finish ?? null); const base = days.find(d => d !== null); return <tr key={mid}><th scope="row"><bdi>{name}</bdi></th>{days.map((d, k) => <td key={k} className="number" aria-current={k === at ? 'step' : undefined}>{d === null ? t('Not in it') : <>{day(d)}{d !== base && <small> {signed(d - base)}</small>}</>}</td>)}</tr>; })}</tbody></table></div></Panel>
     <Panel id="heat" title={t('Slip by area')} note={t('Average calendar days the finish moved since the first revision. Darker means a larger move.')}>
-      <div className="preview" tabIndex={0} role="group" aria-label={t('Slip by area')}><table className="heatmap"><thead><tr><th scope="col">{t('Area')}</th>{names.map(n => <th key={n} scope="col"><bdi>{n}</bdi></th>)}</tr></thead><tbody>{data.heat.map(h => <tr key={h.wbs}><th scope="row"><bdi>{h.wbs === 'No WBS' ? t('No WBS') : h.wbs}</bdi></th>{h.values.map((v, k) => <td key={k} className="number" data-way={v && v.slip > 0 ? 'late' : v && v.slip < 0 ? 'early' : undefined} style={{ '--part': v?.slip ? Math.abs(v.slip) / worst : 0 }}>{v && v.slip !== null ? signed(Math.round(v.slip) || 0) : ''}</td>)}</tr>)}</tbody></table></div></Panel>
+      <div className="preview" tabIndex={0} role="group" aria-label={t('Slip by area')}><table className="heatmap"><thead><tr><th scope="col">{t('Area')}</th>{names.map(n => <th key={n} scope="col"><bdi>{n}</bdi></th>)}</tr></thead><tbody>{history.heat.map(h => <tr key={h.wbs}><th scope="row"><bdi>{h.wbs === 'No WBS' ? t('No WBS') : h.wbs}</bdi></th>{h.values.map((v, k) => <td key={k} className="number" data-way={v && v.slip > 0 ? 'late' : v && v.slip < 0 ? 'early' : undefined} style={{ '--part': v?.slip ? Math.abs(v.slip) / worst : 0 }}>{v && v.slip !== null ? signed(Math.round(v.slip) || 0) : ''}</td>)}</tr>)}</tbody></table></div></Panel>
     <Panel id="history" title={t('History of one activity')}><div className="field"><label htmlFor="one">{t('Activity ID')}</label><input id="one" list="ids" value={id} onChange={e => setId(e.target.value.trim())} placeholder={critical[0]?.a.id} /><datalist id="ids">{here.schedule.activities.filter(a => a.type !== 'summary' && a.id).slice(0, 2000).map(a => <option key={a.i} value={a.id}>{a.name}</option>)}</datalist></div>
       {track && (track.some(o => o.present) ? <div className="preview" tabIndex={0} role="region" aria-label={t('Activity history')}><table><thead><tr><th scope="col">{t('Revision')}</th><th scope="col">{t('Finish')}</th><th scope="col">{t('Total float')}</th><th scope="col">{t('Findings')}</th></tr></thead><tbody>{track.map(o => <tr key={o.r}><th scope="row"><bdi>{names[o.r]}</bdi></th><td className="number">{o.present ? day(o.finish) || t('Not stated') : t('Not in it')}</td><td className="number">{o.present && o.totalFloat !== null ? num(o.totalFloat) : ''}</td><td>{listed(o.checks.map(c => rule(c).name))}</td></tr>)}</tbody></table></div> : <p>{t('No revision has an activity {id}.', { id })}</p>)}</Panel>
   </div>;

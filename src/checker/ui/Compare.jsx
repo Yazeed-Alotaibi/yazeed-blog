@@ -38,6 +38,9 @@ export function Compare({ revision, revisions, setPicked, picked, decisions, dec
   const [severity, setSeverity] = useState('');
   const pair = `${base?.key}>${revision.key}`;
   const matches = decisions.get(pair) || NONE;
+  const first = revisions[0];
+  const firstPair = `${first?.key}>${revision.key}`;
+  const firstMatches = decisions.get(firstPair) || NONE;
   const setMatches = next => decide(pair, next);
   useEffect(() => setKind(''), [pair]);
   useEffect(() => {
@@ -49,7 +52,7 @@ export function Compare({ revision, revisions, setPicked, picked, decisions, dec
   }, [base, revision, matches]);
   const ready = result && result.base === base && result.revision === revision;
   const overlay = useMemo(() => ready ? E.applyBaseline(revision.source, base.source, result.value) : null, [ready, result]);
-  const third = useMemo(() => revisions.length > 2 && revisions[0] !== base && revisions[0] !== revision ? E.threeWay(revisions[0].source, base.source, revision.source) : null, [revisions, base, revision]);
+  const third = useMemo(() => revisions.length > 2 && first !== base && first !== revision ? E.threeWay(first.source, base.source, revision.source, { baseline: firstMatches, previous: matches }) : null, [revisions, first, base, revision, firstMatches, matches]);
   if (!base) return <Panel id="compare" title={t('Add a revision to compare')}><p>{t('Open an earlier baseline or update of this project with “Add a revision”. The page then lists what was added, deleted, moved or relinked.')}</p></Panel>;
   if (problem) return <p className="problem" role="alert"><Said text={problem} /></p>;
   const picker = <div className="field picker"><label htmlFor="against">{t('Compare {name} with', { name: revision.name })}</label><select id="against" value={base.key} onChange={e => setBaseKey(Number(e.target.value))}>{revisions.filter(r => r !== revision).map(r => <option key={r.key} value={r.key}>{r.name}</option>)}</select></div>;
