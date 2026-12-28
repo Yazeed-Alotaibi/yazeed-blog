@@ -13,7 +13,7 @@ const GROUP = 10;        /* more than this many of one kind become one event */
 
 /* The value a check reads. Blank on unfinished work means "not checked", so a
    finding that disappears with it is not resolved. */
-const READS = { negative: ['totalFloat'], high: ['totalFloat'], near: ['totalFloat'], long: ['duration'], zero: ['duration'], missed: ['baseFinish'], past: ['start', 'finish'] };
+const READS = { negative: ['totalFloat'], high: ['totalFloat'], near: ['totalFloat'], long: ['duration'], zero: ['duration'], missed: ['baseFinish', 'actualFinish', 'finish'], past: ['start', 'finish'] };
 const EVEN_WHEN_DONE = new Set(['zero', 'missed']);
 const LAG_CHECKS = new Set(['lags', 'leads', 'longLags']);
 
@@ -120,18 +120,18 @@ function issues(list, owner) {
   const open = new Map();
   list.forEach(({ report }, r) => {
     for (const f of report.findings) {
-      const entity = f.i === null ? null : owner[r][f.i];
-      if (!entity) continue;
       /* A check on the whole schedule points at a different activity each time.
          It is one issue, and it stays open while the check still fails. */
       const whole = status[r].get(f.check)?.of === 'schedule';
+      const entity = f.i === null ? null : owner[r][f.i];
+      if (!entity && !whole) continue;
       const slot = whole ? null : entity;
       if (!open.has(slot)) open.set(slot, new Map());
       const mine = open.get(slot);
       if (!mine.has(f.check)) mine.set(f.check, { check: f.check, entity: slot, revisions: new Set(), last: null });
       const issue = mine.get(f.check);
       issue.revisions.add(r);
-      issue.last = list[r].schedule.activities[f.i];
+      issue.last = f.i === null ? null : list[r].schedule.activities[f.i];
     }
   });
 
@@ -144,7 +144,10 @@ function issues(list, owner) {
     if (!entity) return 'resolved';
     const a = list[r].schedule.activities[entity.at[r]];
     const reads = READS[check];
-    if (reads && (a.status !== 'done' || EVEN_WHEN_DONE.has(check)) && reads.every(key => a[key] === null)) return 'unknown';
+    const blank = check === 'missed'
+      ? a.baseFinish === null || (a.status === 'done' && a.actualFinish === null && a.finish === null)
+      : reads && reads.every(key => a[key] === null);
+    if (blank && (a.status !== 'done' || EVEN_WHEN_DONE.has(check))) return 'unknown';
     if (LAG_CHECKS.has(check) && a.status !== 'done' && unread[r].has(a.i)) return 'unknown';
     return 'resolved';
   };
@@ -160,7 +163,7 @@ function issues(list, owner) {
       for (let r = first + 1; r < last; r += 1) if (!issue.revisions.has(r) && stateAt(issue, r) !== 'unknown') returned = true;
       let resolvedIn = null;
       for (let r = last + 1; r < list.length && resolvedIn === null; r += 1) if (stateAt(issue, r) === 'resolved') resolvedIn = r;
-      result.push({ check: issue.check, id: issue.last.id, name: issue.last.name, first, last, resolvedIn, returned, state: resolvedIn !== null ? 'resolved' : stateAt(issue, list.length - 1) });
+      result.push({ check: issue.check, id: issue.last ? issue.last.id : null, name: issue.last ? issue.last.name : null, first, last, resolvedIn, returned, state: resolvedIn !== null ? 'resolved' : stateAt(issue, list.length - 1) });
     }
   }
   return result.sort((a, b) => a.first - b.first);
