@@ -36,6 +36,7 @@
   # full address for search engines.
   RewriteRule ^checker/?$ /schedule-health-checker.html [R=302,NC,L]
   RewriteRule ^game/?$ /project-management-simulation.html [R=302,NC,L]
+  RewriteRule ^cv/?$ https://www.linkedin.com/in/yazeed-alotaibi-rmp-prince2 [R=302,NC,L]
 
   # Repository furniture.
   #

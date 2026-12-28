@@ -587,7 +587,8 @@ on the origin, and it answers 301 for the three addresses that are not the
 canonical one: `www.yazeed.blog`, and the two retired tool pages
 `pm-calculation-desk.html` and `wbs-estimation-toolkit.html`. `/checker` and
 `/game` are short links to `schedule-health-checker.html` and
-`project-management-simulation.html`; they answer 302 so a printed address can
+`project-management-simulation.html`, and `/cv` opens the owner's LinkedIn
+profile; they answer 302 so a printed address can
 be pointed elsewhere later. The file also answers 404 for the
 repository-furniture paths listed above.
 
