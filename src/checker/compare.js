@@ -79,6 +79,7 @@ function match(base, current, options = {}) {
   /* An ID used twice stays doubtful even after the user settles one of them. */
   const project = base.format === 'mspdi' || current.format === 'mspdi';
   const sameFormat = base.format === current.format;
+  const p6 = format => format === 'xer' || format === 'p6xml';
   const trim = a => String(a.id || '').trim();
   const baseIds = bucket(B, trim);
   const currentIds = bucket(C, trim);
@@ -119,7 +120,7 @@ function match(base, current, options = {}) {
   if (sameFormat && project) byUid();
   else {
     byId();
-    if (sameFormat && (base.format === 'xer' || base.format === 'p6xml')) byUid();
+    if (p6(base.format) && p6(current.format)) byUid();
   }
 
   /* What is left may still be the same work. Say so, and let a person decide. */
