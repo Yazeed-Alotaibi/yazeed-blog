@@ -5,7 +5,8 @@ published at yazeed.blog. This file is the source of truth for both Claude Code
 and Codex. `CLAUDE.md` imports it, so edit this file — never duplicate rules
 into a second one. `README.md` is the human-facing front door and deliberately
 says less; when a rule changes it changes here, and the README is updated only
-if it contradicts.
+if it contradicts. `docs/HANDOVER.md` says where the site stands and
+`docs/LOG.md` what shipped; update both in the same commit as a release.
 
 ## The daily loop
 
