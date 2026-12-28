@@ -97,7 +97,7 @@ const RULES = [
     about: 'Remaining critical path length plus total float, divided by the length. Below 0.95 misses the guide.',
     impact: 'The remaining work must go faster than planned to finish on time.', action: 'Agree a recovery plan for the critical path.', needs: 'total float, dates and a data date' },
   { key: 'bei', group: 'Against the baseline', name: 'Baseline execution index', limit: 0, weight: 4, severity: 'major', of: 'schedule', source: `${DCMA}, point 14`,
-    about: 'Activities finished, divided by activities that should have finished by now. Below 0.95 misses the guide.',
+    about: 'Activities finished, divided by activities due by the data date plus any without a baseline date. Below 0.95 misses the guide.',
     impact: 'Fewer activities are being finished than the baseline planned.', action: 'Compare the finished work with the baseline by area.', needs: 'baseline finish dates and a data date' }
 ];
 

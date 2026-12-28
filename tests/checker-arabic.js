@@ -106,6 +106,11 @@ function run() {
   H.deep('names from the file are not touched', sides.filter(([kind, side, said]) => own.has(kind) && side !== said).slice(0, 5), []);
   H.deep('no number is lost in a changed value', sides.filter(([, side, said]) => (side.match(/\d+/g) || []).join() !== (said.match(/\d+/g) || []).join()).slice(0, 5), []);
 
+  H.suite('Changes workbook');
+  const pair = E.demo.DEMOS[0].revisions.slice(0, 2).map(r => r.build());
+  const heads = E.changeSheet(E.compare(...pair), { base: 'B', current: 'C' }, {}).rows.find(row => row[0] === 'Activity ID');
+  H.deep('every column heading has Arabic', heads.filter(text => !ARABIC.test(hear(text) || arabic(text) || '')), []);
+
   H.suite('Guide');
   const guide = read('ui/Guide.jsx');
   const english = fs.readFileSync(path.join(__dirname, '..', 'content/schedule-health-checker.html'), 'utf8');

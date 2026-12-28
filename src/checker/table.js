@@ -280,6 +280,8 @@ function toDays(value, hoursPerDay, headerUnit) {
   if (typeof value === 'number') value = String(value);
   let source = text(value).toLowerCase().replace(/[\u2212\u2013]/g, '-').replace(/\?$/, '').trim();
   if (!source || source === 'na' || source === 'n/a') return null;
+  /* Accounting style: (4) is minus four. */
+  source = source.replace(/^\((\d[^()]*)\)$/, '-$1');
   if (/^-?\d{1,3}(?:,\d{3})+(?!\d)/.test(source)) source = source.replace(/,/g, '');
   /* 1.250,5 can only be one thousand, written with a decimal comma. */
   else if (/^-?\d{1,3}(?:\.\d{3})+,\d/.test(source)) source = source.replace(/\./g, '').replace(',', '.');

@@ -4,8 +4,7 @@
    Every expected value here is worked out from the text of the fixture (or the
    small inline text next to it), not copied from what the reader prints. The
    arithmetic is in the comments where it is not obvious. Where a reader
-   disagrees with the file, the assertion stays and the test is red: that is a
-   suspected reader fault, reported with the smallest input that shows it.
+   disagrees with the file, the assertion stays and the test is red.
 
    run() is synchronous, so tests/run.js can call it. runAsync() covers
    openFile, which is async, and .xlsx. Run directly, both are executed. */
@@ -208,8 +207,8 @@ function p6Suite() {
   H.eq('a Monday works', isWorking(global, day('2026-12-28')), true);
   /* Site (calendar 2) has BaseCalendarObjectId 1 and no week of its own. In
      P6 a calendar inherits its base's holidays, so 1 January must be a holiday
-     here too. The reader does not read BaseCalendarObjectId: suspected fault. */
-  H.eq('SUSPECTED FAULT: the Site calendar inherits its base\'s 1 January holiday',
+     here too. */
+  H.eq('the Site calendar inherits its base\'s 1 January holiday',
     isWorking(quay.calendars.get('2'), day('2027-01-01')), false);
 
   H.suite('p6 xml: not stated stays null');
@@ -314,11 +313,12 @@ function csvSuite() {
   H.deep('dd-Mon-yy dates, with a trailing A or asterisk ignored',
     iso(s.activities.map(a => a.start)).concat(iso(s.activities.map(a => a.finish))),
     ['2026-12-01', '2026-12-02', '2026-12-28', '2027-01-25', null, '2026-12-17', '2027-01-22', null]);
-  /* (4) is accounting notation for minus four. It is not read as 4 or 0. */
-  H.deep('a float of "(4)" is not read, so it is null; 1 and -3,5 is -3.5 days',
-    s.activities.map(a => a.totalFloat), [null, null, -3.5, null]);
-  H.check('the unreadable duration and float are named by row, not silently dropped',
-    s.notes.some(n => /could not be read \(row 7\)/.test(n)), s.notes.join(' | '));
+  /* (4) is accounting notation for minus four. */
+  H.deep('blank floats stay null, -3,5 is -3.5 days and (4) is -4', s.activities.map(a => a.totalFloat), [null, null, -3.5, -4]);
+  const odd = csvTable('Activity ID,Activity Name,Original Duration\nA1,Dig,5\nA2,Pour,soon\n');
+  const read = fromTable(odd, odd.columns, { dataDate: null });
+  H.check('an unreadable duration is null and named by row, not silently dropped',
+    read.activities[1].duration === null && read.notes.some(n => /could not be read \(row 3\)/.test(n)), read.notes.join(' | '));
   H.check('a spreadsheet note says it carries no calendar, so Monday to Friday is assumed',
     s.notes.some(n => /no calendar/.test(n)));
   H.check('the data date in the title row is not read; the page asks for it instead', s.project.dataDate === null && s.project.dataDateFrom === '');
@@ -327,16 +327,15 @@ function csvSuite() {
 
   H.suite('csv: one link stated from both sides is one link');
   /* Successors of A1010 list A1020 with no type; A1020 lists A1010 as SS 5.
-     That is one relation. The reader keeps two. Suspected fault. */
+     That is one relation. */
   const pair12 = s.links.filter(l => l.from === 1 && l.to === 2);
-  H.eq('SUSPECTED FAULT: A1010 to A1020 is one link, not an FS and an SS', pair12.length, 1);
+  H.eq('A1010 to A1020 is one link, not an FS and an SS', pair12.length, 1);
   H.eq('the file states four relations in all, so there should be four links', s.links.length, 4);
   H.deep('predecessor links come first, with their types and lags',
     s.links.slice(0, 2).map(l => [l.from, l.to, l.type, l.lag]), [[0, 1, 'FS', 0], [1, 2, 'SS', 5]]);
   /* 12FS lists "A1020: FF -2" and "A1010: FS" in one cell, one per line. The
-     reader joins the lines before it splits them, so the two become one token
-     and the FF lag is lost. Suspected fault; minimal input in the report. */
-  H.eq('SUSPECTED FAULT: "A1020: FF -2" on its own line in one cell keeps lag -2',
+     FF lag must survive the line break. */
+  H.eq('"A1020: FF -2" on its own line in one cell keeps lag -2',
     s.links.find(l => l.from === 2 && l.to === 3 && l.type === 'FF').lag, -2);
   H.check('A1010 FS into 12FS is present (it is also listed from A1010\'s side)',
     s.links.some(l => l.from === 1 && l.to === 3 && l.type === 'FS' && l.lag === 0));
@@ -432,12 +431,20 @@ function syncHostile() {
     () => fromTable(csvTable('x;y\n1;2\n'), csvTable('x;y\n1;2\n').columns, {}), /Choose the column/);
 }
 
+/* A reader that throws where it should return a value must fail one check and
+   leave the rest of the suite running, not end the run with a stack trace. */
+function guard(name, fn) {
+  try { fn(); } catch (e) {
+    H.check(`${name} ran without throwing`, false, `${e.name}: ${e.message}`);
+  }
+}
+
 function run() {
-  xerSuite();
-  p6Suite();
-  msSuite();
-  csvSuite();
-  syncHostile();
+  guard('xer suite', xerSuite);
+  guard('p6 suite', p6Suite);
+  guard('ms project suite', msSuite);
+  guard('csv suite', csvSuite);
+  guard('hostile sync suite', syncHostile);
 }
 
 /* ── async: openFile and .xlsx ───────────────────────────────────── */
@@ -557,8 +564,12 @@ async function hostileAsync() {
 }
 
 async function runAsync() {
-  await xlsxSuite();
-  await hostileAsync();
+  try { await xlsxSuite(); } catch (e) {
+    H.check('xlsx suite ran without throwing', false, `${e.name}: ${e.message}`);
+  }
+  try { await hostileAsync(); } catch (e) {
+    H.check('hostile file suite ran without throwing', false, `${e.name}: ${e.message}`);
+  }
 }
 
 module.exports = { title: TITLE, run, runAsync };
@@ -567,9 +578,10 @@ module.exports = { title: TITLE, run, runAsync };
 if (require.main === module) {
   (async () => {
     run();
-    H.report(TITLE + ' (synchronous)');
+    const first = H.report(TITLE + ' (synchronous)');
     H.reset();
     await runAsync();
-    H.report(TITLE + ' (asynchronous)');
+    const second = H.report(TITLE + ' (asynchronous)');
+    process.exitCode = first && second ? 0 : 1;
   })();
 }

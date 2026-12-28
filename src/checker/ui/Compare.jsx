@@ -64,7 +64,7 @@ export function Compare({ revision, revisions, setPicked, picked, decisions, dec
   const slip = summary.finishVariance;
   return <>
     <Panel id="compare" title={slip === null ? t('What changed') : slip > 0 ? t('The finish moved {n} later', { n: plural(slip, 'day') }) : slip < 0 ? t('The finish moved {n} earlier', { n: plural(-slip, 'day') }) : t('The finish did not move')} note={t('A later date shows that work moved. It does not show who or what caused it.')}
-      actions={<button type="button" className="button" onClick={() => saveSheet(changesSheet(value, base.name, revision.name), `${fileName(revision.name)} - changes`, t('Schedule changes'))}>{t('Download changes (Excel)')}</button>}>
+      actions={<button type="button" className="button" onClick={() => saveSheet(changesSheet(value, base.name, revision.name), `${fileName(revision.name)} - changes since ${fileName(base.name)}`, t('Schedule changes'))}>{t('Download changes (Excel)')}</button>}>
       {picker}
       <Facts items={[[t('Finish'), day(summary.finishTo) || t('Not stated'), summary.finishFrom !== null ? t('was {value}', { value: day(summary.finishFrom) }) : ''], [t('Critical activities'), summary.criticalTo ?? t('Not stated'), summary.criticalFrom !== null ? t('was {value}', { value: summary.criticalFrom }) : ''], [t('Negative float'), summary.negativeTo ?? t('Not stated'), summary.negativeFrom !== null ? t('was {value}', { value: summary.negativeFrom }) : ''], [t('Matched activities'), summary.matched], [t('Added'), value.added.length], [t('Deleted'), value.deleted.length]]} />
       {summary.recovery.length > 0 && <div className="note"><h3>{t('Possible recovery or acceleration')}</h3><ul>{summary.recovery.map((r, k) => <li key={k}><Said text={r.text} /></li>)}</ul></div>}

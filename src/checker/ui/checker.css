@@ -103,7 +103,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .panel h3 { font-size: 1rem; }
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
 .bento > .score { grid-column: span 4; } .bento > .first { grid-column: span 8; grid-row: span 2; } .bento > .project { grid-column: span 4; }
-.bento > .notes { grid-column: 1 / -1; }
+.bento > .notes { grid-column: 1 / -1; } .notes > summary { min-height: 2.75rem; padding-block: .6rem; }
 .bento > .pareto { grid-column: span 5; } .bento > .float { grid-column: span 7; } .bento > .areas { grid-column: 1 / -1; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .9rem 1.25rem; }
 .facts div { min-width: 0; }
@@ -286,14 +286,22 @@ td.number { text-align: end; white-space: nowrap; }
   .bento > section { grid-column: 1 / -1 !important; }
   .lane-row { grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; padding-block: .6rem; } .lane-name { order: 1; } .lane-row .verdict { order: 2; } .lane-strip { order: 3; grid-column: 1 / -1; } .lane-count { order: 4; grid-column: 1 / -1; }
 }
-@media (max-width: 44rem) { .trends { grid-template-columns: 1fr 1fr; } .gantt .task-id { display: none; } .match li { grid-template-columns: 1fr; } .doc-head .brand-name { display: none; } }
+@media (max-width: 44rem) { .trends { grid-template-columns: 1fr 1fr; } .gantt .task-id { display: none; } .match li { grid-template-columns: 1fr; } .doc-head .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } .sweep::after { width: 100%; } }
 @media (forced-colors: active) { .bars i, .strip, .bar, .legend i { forced-color-adjust: none; } }
 @media print {
   .doc-head, .rail, .titlebar, .drawer, #guide, .work > .panel:not(.report-panel), .report-panel > :not(.document), .problem { display: none !important; }
   body, .panel, .document { background: white; color: black; border: 0; padding: 0; } .shell { display: block; } .preview { max-height: none; overflow: visible; border: 0; } thead { display: table-header-group; } tr { break-inside: avoid; } h3 { break-after: avoid; } thead th { position: static; }
   /* Blocks, not a grid: browsers overlap grid rows that cross a page. */
-  .work, .report-panel, .document { display: block; } .document > * + * { margin-block-start: .8rem; } .document { max-width: none; font-size: 10pt; } .document table { font-size: 8.5pt; } .document td:first-child { white-space: nowrap; }
+  .work, .report-panel, .document { display: block; } .document > * + * { margin-block-start: .8rem; } .document { max-width: none; font-size: 10pt; } .document table { font-size: 8.5pt; } 
   .document:has(th:nth-child(6)) { page: wide; }
+  .document :is(th, td) { white-space: normal; overflow-wrap: anywhere; padding: .2rem .25rem; line-height: 1.35; }
+  .document td:is(:first-child, .whole) { white-space: nowrap; overflow-wrap: normal; }
+  /* Sixteen columns: the register. */
+  .document table:has(th:nth-child(12)) { font-size: 6.5pt; table-layout: fixed; width: 100%; }
+  .document table:has(th:nth-child(12)) th { overflow-wrap: normal; }
+  .document table:has(th:nth-child(12)) :is(th:nth-child(1), th:nth-child(5), th:nth-child(6), th:nth-child(9), th:nth-child(10)) { width: 7.8%; }
+  .document table:has(th:nth-child(12)) :is(th:nth-child(4), th:nth-child(11), th:nth-child(13)) { width: 6.2%; }
+  .document table:has(th:nth-child(12)) :is(th:nth-child(7), th:nth-child(8)) { width: 9.5%; }
 }
 @page wide { size: A4 landscape; }

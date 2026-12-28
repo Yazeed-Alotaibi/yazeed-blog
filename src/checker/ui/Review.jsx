@@ -21,7 +21,7 @@ function Block({ block: b }) {
   if (b.type === 'heading') return b.level > 2 ? <h4>{b.text}</h4> : <h3>{b.text}</h3>;
   if (b.type === 'list') return b.ordered ? <ol>{b.items.map((t, k) => <li key={k}>{t}</li>)}</ol> : <ul>{b.items.map((t, k) => <li key={k}>{t}</li>)}</ul>;
   if (b.type === 'facts') return <dl className="facts">{b.facts.map(([n, v], k) => <div key={k}><dt>{n}</dt><dd className={/^\u200e?[-+]?\d/.test(v) ? 'number' : undefined}>{v}</dd></div>)}</dl>;
-  if (b.type === 'table') return <div className="preview" tabIndex={0} role="region" aria-label={b.title || t('Table')}><table><thead><tr>{b.head.map((h, k) => <th key={k} scope="col">{h}</th>)}</tr></thead><tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((v, n) => <td key={n}>{v}</td>)}</tr>)}</tbody></table></div>;
+  if (b.type === 'table') return <div className="preview" tabIndex={0} role="region" aria-label={b.title || t('Table')}><table><thead><tr>{b.head.map((h, k) => <th key={k} scope="col">{h}</th>)}</tr></thead><tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((v, n) => <td key={n} className={/^\S{2,24}$/.test(v) ? 'whole' : undefined}>{v}</td>)}</tr>)}</tbody></table></div>;
   return <p>{b.text}</p>;
 }
 

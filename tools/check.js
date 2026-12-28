@@ -94,6 +94,14 @@ var STEPS = [
     write: [],
     verify: [],
     fix: 'node tests/run.js'
+  },
+  {
+    /* Unpacking .xlsx is asynchronous, which run.js does not wait for. */
+    label: 'schedule file readers',
+    script: path.join('tests', 'checker-read.js'),
+    write: [],
+    verify: [],
+    fix: 'node tests/checker-read.js'
   }
 ];
 

@@ -4,3 +4,6 @@
 # Fonts are binary. Without this, text=auto above could line-ending-mangle
 # a woff2 on a checkout and the browser would reject the file.
 *.woff2 binary
+
+# Reader fixtures. Their exact line endings and byte order marks are the test.
+tests/fixtures/checker/* -text

@@ -6,7 +6,7 @@ const S = E.xlsx.styles;
 const head = list => list.map(v => ({ v, s: S.head }));
 /* Excel may draw the marks that keep mixed text in order as boxes. */
 const clip = value => String(value).replace(/[\u2066-\u2069]/g, '').slice(0, 1000);
-const say = text => clip(heard(text) ?? text);
+const say = text => clip(heard(text) ?? t(text));
 const round = n => n === null || n === undefined ? null : Math.round(n * 10) / 10;
 
 /* Text goes out as inline strings, which Excel never runs as formulas. */

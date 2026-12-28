@@ -387,14 +387,17 @@ A new chart kind that `exportData` does not know about is caught by
 
 ## Tests
 
-`node tests/run.js` runs nineteen suites. They cover modular assembly,
+`node tests/run.js` runs twenty-six suites. They cover modular assembly,
 the feature manifest, instrument families, the formula baseline, deliberate
 edge classes, chart specs, stylesheet integrity, colour contrast, redirect
 integrity, published-count drift, guarded Earned Schedule vectors (which skip
 until a card with `id: 'earned-schedule'` exists, then activate themselves),
 calculator-page line endings, the project workspace, prerender freshness,
 per-calculator page generation, spreadsheet export, the simulation engine
-and the standalone simulation page, including its construction model.
+and the standalone simulation page, including its construction model,
+and the schedule checker: comparison, review, demos, calculation and rules, file
+readers, Arabic interface and published page. Compressed `.xlsx` reading is
+asynchronous, so `tools/check.js` runs `tests/checker-read.js` once more on its own.
 `tests/run.js` lists them; each suite file is still directly runnable on its
 own for debugging — it re-parses the page itself when run standalone.
 

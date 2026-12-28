@@ -1,7 +1,7 @@
 /* A made-up schedule for a library that does not exist. Dates and float come
-   from a real critical-path calculation on a Sunday to Thursday week. Eleven
-   problems are planted; tests/checker.js names each one and fails if the
-   checks miss one or report anything else. */
+   from a real critical-path calculation on a Sunday to Thursday week. Problems
+   are planted in it. tests/checker-review.js writes a review from it. The page
+   does not ship this file. */
 const PM_SCHEDULE_SAMPLE = {
   name: 'Sample: community library fit-out (made up)',
   file: 'sample-schedule.xlsx',

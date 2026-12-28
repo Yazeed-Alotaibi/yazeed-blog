@@ -103,9 +103,9 @@ function Projects({ name, schedules, done }) {
   return (
     <section className="panel" aria-labelledby="projects-title">
       <header className="panel-head"><div><h2 id="projects-title" ref={title} tabIndex={-1}>{t('Choose what to open from {name}', { name })}</h2><p>{t('This file holds {n}.', { n: plural(schedules.length, 'project') })}</p></div></header>
-      <fieldset className="choices"><legend className="hidden-text">{t('Projects')}</legend>{schedules.map((s, i) => (
+      <fieldset className="choices"><legend className="hidden-text">{t('Projects')}</legend>{schedules.map((s, i) => { const total = plural(s.activities.filter(a => a.type !== 'summary').length, 'activity', 'activities'); return (
         <label className="tick" key={i}><input type="checkbox" checked={picked.has(i)} onChange={e => { const next = new Set(picked); if (e.target.checked) next.add(i); else next.delete(i); setPicked(next); }} />
-          <span><b><bdi>{s.project.name || s.project.id || t('Project {n}', { n: i + 1 })}</bdi></b> {s.project.dataDate === null ? plural(s.activities.length, 'activity', 'activities') : t('{n}, data date {date}', { n: plural(s.activities.length, 'activity', 'activities'), date: day(s.project.dataDate) })}</span></label>))}</fieldset>
+          <span><b><bdi>{s.project.name || s.project.id || t('Project {n}', { n: i + 1 })}</bdi></b> {s.project.dataDate === null ? total : t('{n}, data date {date}', { n: total, date: day(s.project.dataDate) })}</span></label>); })}</fieldset>
       <div className="actions"><button type="button" className="button primary" disabled={!picked.size} onClick={() => done(schedules.filter((_, i) => picked.has(i)))}>{t('Open {n}', { n: plural(picked.size, 'project') })}</button><button type="button" className="button" onClick={() => done([])}>{t('Cancel')}</button></div>
     </section>
   );
