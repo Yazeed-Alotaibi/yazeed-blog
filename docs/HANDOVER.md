@@ -12,7 +12,7 @@ addresses and real project files out of it.
    disagrees.
 2. Run `npm ci --prefix src/game` once, then `node tools/check.js`. The second
    rebuilds the pages and runs every test in about ten seconds. On 28 December:
-   5,202 of 5,202.
+   5,238 of 5,238.
 3. Work on a `claude/` or `codex/` branch. A push to `main` publishes the site,
    so ask the owner first.
 

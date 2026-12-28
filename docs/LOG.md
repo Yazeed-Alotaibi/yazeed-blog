@@ -4,6 +4,24 @@ What shipped, newest first. Dates are UTC. Entries before 28 December 2026 were
 written afterwards from the Git history. For where things stand now, see
 [HANDOVER.md](HANDOVER.md).
 
+## 28 December 2026: checker fixes
+
+Commits `a08cc69..70a0af8`. Published with the owner's approval.
+
+- Reviews follow a project across updates, including Excel and CSV files, stay
+  apart between projects, and survive closing a file.
+- Checks no longer pass on data they could not read, and say why they could not
+  run.
+- Hardened the file readers and the date calculation against damaged or unusual
+  files.
+- Filled gaps in the Arabic wording.
+
+**Checked before release:** 5,238 of 5,238 tests, and all seven screens opened
+in a browser at desktop and phone widths.
+
+**Known limit:** two projects built from one template, with the same activity IDs
+and names, share a review.
+
 ## 28 December 2026: schedule health checker
 
 Commit `43a948f`, [pull request 9](https://github.com/Yazeed-Alotaibi/yazeed-blog/pull/9).

@@ -54,6 +54,7 @@ file ─► reader ─► schedule (model.js) ─► checks ─► report ─►
 | `checks.js` | The rules, their limits and sources, and the score |
 | `compare.js`, `history.js` | Two revisions, and a series of them |
 | `review.js`, `review-text.js` | Comments, decisions, reports, wording in two languages |
+| `group.js` | Which opened files are updates of one project, so they share one review: a matching project name or ID, or at least 3 shared activities covering half of the smaller file. Two projects built from one template can share a review |
 | `demo.js` | Four invented projects, 12 revisions, with planted faults |
 | `core.js` | Bundled once; runs in the page and as the worker's source |
 | `ui/` | React screens. `words.js` holds the language switch, `ar.js` the Arabic |
