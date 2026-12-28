@@ -212,6 +212,8 @@ td.number { text-align: end; white-space: nowrap; }
 .empty { padding: 2rem 0; color: var(--ink-2); }
 
 .data .lead { padding-inline-start: calc(.7rem + min(var(--depth, 0), 8) * 1.1rem); }
+/* Cut a long name at its own end, so an English ID stays in view on the Arabic page. */
+.data .row-open > bdi { display: inline-block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .data-group { background: var(--sheet-sunk); font-weight: 600; } .data-group .row-open { display: flex; align-items: center; gap: .5rem; } .data-group .row-open svg { flex: none; } .data-group small { font-weight: 400; color: var(--ink-2); }
 
 /* Timeline */
