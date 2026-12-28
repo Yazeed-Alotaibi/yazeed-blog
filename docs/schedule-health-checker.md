@@ -215,10 +215,45 @@ the script. Result on 28 December 2026, 1,251 unfinished activities:
 The demo files' stored dates and float come from the page's own generator, so
 their agreement with the page proves nothing.
 
+## Compared with P6
+
+Run on 28 December 2026 against public files. They are not in this repository,
+and neither is the script, so this is a record and not a repeatable test.
+
+**One P6 6.0 export of 4,217 activities**, nothing started, compared by day with
+the dates and float stored in it:
+
+| Measure | Exact | Within one day |
+|---|---|---|
+| Early finish | 96.4% | 98.4% |
+| Early start | 80.3% | 97.8% |
+| Late finish | 86.7% | 90.4% |
+| Total float | 73.9% | 91.4% |
+
+Two rules in the page's path come from this file. Before them, no early finish
+matched and late finish matched 48%.
+
+- Until work starts, nothing begins before the project's planned start. Oracle's
+  guides say scheduling starts at the data date and do not mention this, so it
+  rests on this one file.
+- A finish milestone's late finish is the close of a day its own calendar works.
+
+**359 made-up schedules scheduled in P6 23.12** by the author of
+[cpp-cpm-engine](https://github.com/danafitkowski/cpp-cpm-engine), built to
+stress P6 features. Early finish matched exactly on 35% of 8,850 activities and
+total float on 12%. Only 7 schedules use none of the features the page does not
+read. On those, early finish matched 82% exactly and 100% within a day, and
+float 21%. The reason for the float gap has not been traced.
+
+The page does not read suspend dates, As Late As Possible, resource calendars or
+expected finish dates, and counts every working day as the same length. The
+report now names each of these when a P6 file uses it.
+
 ## Not verified
 
-- **No comparison with real P6 or Microsoft Project results.** The path
-  calculation is tested against known answers and a second reference
+- **No comparison with a P6 schedule that has real progress, or with Microsoft
+  Project.** See the P6 comparison above for what was compared. The path
+  calculation is also tested against known answers and a second reference
   calculation in the tests. The demo files open in MPXJ, not in P6.
 - **The Arabic was not reviewed by a professional translator.**
 - Not tested on a physical phone, in Safari or Firefox, with a screen reader,
@@ -234,8 +269,9 @@ reviews, two replays side by side, image export of charts, stored projects.
 
 ## Next steps
 
-1. Export one schedule you are allowed to use from P6 with its schedule log.
-   Compare float and dates with the page, and record the differences here.
+1. Export one schedule with real progress that you are allowed to use from P6,
+   with its schedule log. Compare float and dates with the page, and record the
+   differences here.
 2. Have an Arabic-speaking planner read every screen and one full report.
 3. Decide on the DCMA differences above, starting with No Later Than.
 4. Try the page on a phone, in Safari and with a screen reader.

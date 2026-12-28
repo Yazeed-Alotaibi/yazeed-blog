@@ -12,7 +12,11 @@
    - A started activity ignores start constraints, and finish constraints only
      limit its late finish.
    - Every open end may float to the last finish. A must-finish-by date for the
-     whole project is not applied. */
+     whole project is not applied.
+   - Until work starts, nothing begins before the project's planned start. P6
+     scheduled one public file this way. Its guides do not say so.
+   - A finish milestone's late finish is the close of a day its own calendar
+     works, so it lends no extra day to a predecessor on a longer week. */
 'use strict';
 
 const { clock, makeCalendar } = require('./model.js');
@@ -111,9 +115,12 @@ function calculate(schedule, options = {}) {
     if (a.start !== null && a.start < first) first = a.start;
   }
   const dataDate = schedule.project.dataDate ?? (first === Infinity ? 20000 : first);
+  const planned = schedule.project.plannedStart ?? null;
+  const unstarted = activities.every(a => a.status === 'open');
+  const floor = unstarted && planned !== null && planned > dataDate ? planned : dataDate;
   const useConstraints = options.constraints !== false;
   /* The clock grows its working-day table from day zero on every lookup. */
-  const used = [dataDate, ...activities.flatMap(a => [a.actualStart, a.actualFinish,
+  const used = [dataDate, floor, ...activities.flatMap(a => [a.actualStart, a.actualFinish,
     ...(a.status === 'done' ? [a.start, a.finish] : []),
     ...(useConstraints ? a.constraints.map(c => c.date) : [])])];
   if (used.some(day => day !== null && day < 0)) return { ok: false, reason: 'Some dates are before 1970, too early to calculate with.' };
@@ -137,7 +144,7 @@ function calculate(schedule, options = {}) {
       es[i] = a.actualStart ?? a.start ?? ef[i];
       continue;
     }
-    let begin = dataDate;
+    let begin = a.status === 'open' ? floor : dataDate;
     let reachDriver = -1;
     let reach = -Infinity;  /* the earliest finish that a finish link or date allows */
     for (const k of net.before[i]) {
@@ -234,9 +241,14 @@ function calculate(schedule, options = {}) {
       }
     }
     lf[i] = limit;
-    ls[i] = Math.min(startLimit, work[i] ? time.add(limit, -work[i], true) : limit);
+    if (!work[i] && a.type === 'finish') {
+      /* Never earlier than the milestone itself, or a day off reads as lateness. */
+      const close = time.add(limit, 0, false);
+      lf[i] = close >= ef[i] - 1e-9 ? close : Math.min(limit, ef[i]);
+    }
+    ls[i] = Math.min(startLimit, work[i] ? time.add(limit, -work[i], true) : lf[i]);
     if (work[i] || a.type === 'start') ls[i] = inShift(time, ls[i]);
-    float[i] = Math.round(time.between(ef[i], limit) * 1e5) / 1e5 + 0;
+    float[i] = Math.round(time.between(ef[i], lf[i]) * 1e5) / 1e5 + 0;
   }
 
   /* The longest path: walk back from the last finish through driving links. */
@@ -246,7 +258,7 @@ function calculate(schedule, options = {}) {
     if (activities[i].status === 'done' || driver[i] < 0) break;
     i = links[driver[i]].from;
   }
-  return { ok: true, es, ef, lf, float, end, last, driver, path: path.reverse(), dataDate, clocks, net, sequence, work, clockOf };
+  return { ok: true, es, ef, lf, float, end, last, driver, path: path.reverse(), dataDate, start: floor, clocks, net, sequence, work, clockOf };
 }
 
 /* Point 12 of the DCMA assessment. Add a large delay to a critical activity

@@ -31,6 +31,25 @@ const number = cell => {
   return Number.isFinite(n) ? n : null;
 };
 
+/* What P6 schedules with and the page's own path calculation does not. The
+   keys are the facts each reader can see on one unfinished activity. */
+const UNREAD = {
+  suspended: 'Suspended work: the page’s own path calculation ignores suspend and resume dates, so its path can differ from P6.',
+  alap: 'As Late As Possible constraints: the page’s own path calculation schedules that work as early as it can, so its path can differ from P6.',
+  resource: 'Resource-dependent activities: the page’s own path calculation uses the activity calendar, not the resource calendar, so its path can differ from P6.',
+  expected: 'Expected finish dates: the page’s own path calculation ignores them, so its path can differ from P6.',
+  uneven: 'Calendars with uneven working days: the page’s own path calculation counts every working day as the same length, so its path can differ from P6.'
+};
+const unreadNotes = facts => Object.keys(UNREAD).filter(key => facts.some(f => f[key])).map(key => UNREAD[key]);
+/* A working day whose hours differ from the calendar's hours per day. The
+   tenth of an hour allows for P6 XML, which ends a shift at 11:59. */
+const unevenDays = (totals, hours) => totals.some(t => t > 0 && Math.abs(t - hours) > 0.1);
+const span = (from, to) => {
+  const at = text => Number(text.slice(0, 2)) + Number(text.slice(3, 5)) / 60;
+  const hours = at(to) - at(from);
+  return hours > 0 ? hours : hours + 24;
+};
+
 /* ── xer ─────────────────────────────────────────────────────────── */
 
 function tables(text) {
@@ -69,11 +88,15 @@ function inherit(calendars) {
 function xerCalendar(row) {
   const data = row.clndr_data || '';
   const week = [];
+  const worked = [];
   const days = data.indexOf('DaysOfWeek');
   const special = data.indexOf('Exceptions');
   if (days >= 0) {
     const part = data.slice(days, special > days ? special : undefined);
-    for (const m of part.matchAll(/\(0\|\|([1-7])\(\)\s*\(((?:[^()]|\([^()]*\)|\((?:[^()]|\([^()]*\))*\))*)\)/g)) week[Number(m[1]) - 1] = /s\|\d/.test(m[2]);
+    for (const m of part.matchAll(/\(0\|\|([1-7])\(\)\s*\(((?:[^()]|\([^()]*\)|\((?:[^()]|\([^()]*\))*\))*)\)/g)) {
+      week[Number(m[1]) - 1] = /s\|\d/.test(m[2]);
+      worked.push([...m[2].matchAll(/s\|(\d\d:\d\d)\|f\|(\d\d:\d\d)/g)].reduce((sum, s) => sum + span(s[1], s[2]), 0));
+    }
   }
   const exceptions = new Map();
   if (special >= 0) {
@@ -82,8 +105,9 @@ function xerCalendar(row) {
     /* Exception days count from 30 December 1899, as spreadsheets do. */
     marks.forEach((m, i) => exceptions.set(Number(m[1]) - 25569, /s\|\d/.test(part.slice(m.index, marks[i + 1]?.index))));
   }
-  return { ...makeCalendar({
-    id: row.clndr_id, name: row.clndr_name, hours: number(row.day_hr_cnt) || 8, exceptions,
+  const hours = number(row.day_hr_cnt) || 8;
+  return { uneven: unevenDays(worked, hours), ...makeCalendar({
+    id: row.clndr_id, name: row.clndr_name, hours, exceptions,
     ...(week.some(Boolean) ? { week: Array.from({ length: 7 }, (_, i) => !!week[i]) } : {})
   }), base: row.base_clndr_id || '' };
 }
@@ -147,7 +171,14 @@ function readXer(text) {
         longest: row.driving_path_flag ? row.driving_path_flag === 'Y' : null
       });
     });
-    const notes = [];
+    const rule = rows('SCHEDOPTIONS').find(row => row.proj_id === project.proj_id);
+    const notes = unreadNotes(mine.filter(row => STATUS[row.status_code] !== 'done').map(row => ({
+      suspended: !!row.suspend_date,
+      alap: [row.cstr_type, row.cstr_type2].some(type => CONSTRAINT[type] === 'alap'),
+      resource: row.task_type === 'TT_Rsrc',
+      expected: !!row.expect_end_date && rule?.sched_use_expect_end_flag !== 'N',
+      uneven: !!calendars.get(row.clndr_id)?.uneven
+    })));
     const links = [];
     let outside = 0;
     for (const row of rows('TASKPRED')) {
@@ -161,13 +192,13 @@ function readXer(text) {
       links.push({ from, to, type: LINK[row.pred_type] || 'FS', lag: lag === null ? 0 : lag / hours });
     }
     if (outside) notes.push(`${count(outside, 'link')} to another project. ${outside === 1 ? 'It counts' : 'They count'} as a link, but the other activity is not in this file.`);
-    const rule = rows('SCHEDOPTIONS').find(row => row.proj_id === project.proj_id);
     if (rule && rule.sched_retained_logic === 'N') notes.push('This schedule was run with progress override or actual dates. The page’s own path calculation uses retained logic, so its float can differ.');
     return makeSchedule({
       format: 'xer', activities, links, calendars, notes,
       project: {
         id: project.proj_short_name, name: rows('PROJWBS').find(row => row.proj_id === project.proj_id && row.proj_node_flag === 'Y')?.wbs_name || project.proj_short_name,
-        dataDate: parseIsoDay(project.last_recalc_date), dataDateFrom: project.last_recalc_date ? 'file' : '', mustFinish: parseIsoDay(project.plan_end_date)
+        dataDate: parseIsoDay(project.last_recalc_date), dataDateFrom: project.last_recalc_date ? 'file' : '', mustFinish: parseIsoDay(project.plan_end_date),
+        plannedStart: parseIsoDay(project.plan_start_date)
       }
     });
   }).filter(schedule => schedule.activities.length);
@@ -185,16 +216,19 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 function xmlCalendar(node) {
   const works = parent => all(parent, 'WorkTime').some(w => value(w, 'Start'));
   const week = Array(7).fill(false);
+  const worked = [];
   for (const day of all(child(node, 'StandardWorkWeek'), 'StandardWorkHours')) {
     const at = WEEKDAYS.indexOf(value(day, 'DayOfWeek'));
     if (at >= 0) week[at] = works(day);
+    worked.push(all(day, 'WorkTime').filter(w => value(w, 'Start') && value(w, 'Finish')).reduce((sum, w) => sum + span(value(w, 'Start'), value(w, 'Finish')), 0));
   }
   const exceptions = new Map();
   for (const day of all(child(node, 'HolidayOrExceptions'), 'HolidayOrException')) {
     const date = parseIsoDay(value(day, 'Date'));
     if (date !== null) exceptions.set(date, works(day));
   }
-  return { ...makeCalendar({ id: value(node, 'ObjectId'), name: value(node, 'Name'), hours: number(value(node, 'HoursPerDay')) || 8, exceptions, ...(week.some(Boolean) ? { week } : {}) }), base: value(node, 'BaseCalendarObjectId') || '' };
+  const hours = number(value(node, 'HoursPerDay')) || 8;
+  return { uneven: unevenDays(worked, hours), ...makeCalendar({ id: value(node, 'ObjectId'), name: value(node, 'Name'), hours, exceptions, ...(week.some(Boolean) ? { week } : {}) }), base: value(node, 'BaseCalendarObjectId') || '' };
 }
 
 function readP6Xml(root) {
@@ -251,10 +285,18 @@ function readP6Xml(root) {
       links.push({ from, to, type: LINK[value(r, 'Type')] || 'FS', lag: (number(value(r, 'Lag')) || 0) / (calendars.get(activities[from].calendar)?.hours || 8) });
     }
     const schedule = makeSchedule({
-      format: 'p6xml', activities, links, calendars, notes: outside ? [`${count(outside, 'link')} to another project.`] : [],
+      format: 'p6xml', activities, links, calendars,
+      notes: [...(outside ? [`${count(outside, 'link')} to another project.`] : []), ...unreadNotes(all(node, 'Activity').filter(a => STATUS[value(a, 'Status')] !== 'done').map(a => ({
+        suspended: !!value(a, 'SuspendDate'),
+        alap: ['PrimaryConstraintType', 'SecondaryConstraintType'].some(name => CONSTRAINT[value(a, name)] === 'alap'),
+        resource: value(a, 'Type') === 'Resource Dependent',
+        expected: !!value(a, 'ExpectedFinishDate'),
+        uneven: !!calendars.get(value(a, 'CalendarObjectId'))?.uneven
+      })))],
       project: {
         id: value(node, 'Id'), name: value(node, 'Name') || value(node, 'Id'), dataDate: parseIsoDay(value(node, 'DataDate')),
-        dataDateFrom: value(node, 'DataDate') ? 'file' : '', mustFinish: parseIsoDay(value(node, 'MustFinishByDate'))
+        dataDateFrom: value(node, 'DataDate') ? 'file' : '', mustFinish: parseIsoDay(value(node, 'MustFinishByDate')),
+        plannedStart: parseIsoDay(value(node, 'PlannedStartDate'))
       }
     });
     if (baseline) schedule.project.name += ' (baseline)';

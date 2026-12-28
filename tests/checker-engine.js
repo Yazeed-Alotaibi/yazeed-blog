@@ -132,10 +132,26 @@ function simulate(schedule) {
   const live = activities.map((a, i) => i).filter(i => counted(i) && activities[i].status !== 'done');
   const end = Math.max(...(live.length ? live : activities.map((a, i) => i).filter(counted)).map(i => ef[i]));
 
+  /* P6 reads a finish milestone's late finish as the close of a day its own
+     calendar works. So once one is pushed past its early date onto a day off,
+     it cannot rest there: it lands just inside its next working day. */
+  const settle = (k, at) => {
+    const a = activities[k];
+    if (a.type !== 'finish' || at <= ef[k]) return at;
+    const calendar = calendarOf(a);
+    if (works(calendar, at - 1)) return at;
+    while (!works(calendar, at)) at += 1;
+    return at + 1;
+  };
+
   /* Backward, by trying: finish activity i later and later, let only that
      finish push the work behind it, and stop when the end or a date limit is
      broken. Uses the forward rules alone. */
-  const late = (i, tried) => {
+  const late = (i, asked) => {
+    /* A finish is the close of the last slot worked. The days off after it are
+       the same moment to this activity, so do not hand them on. */
+    let tried = asked;
+    while (tried > ef[i] && !works(calendarOf(activities[i]), tried - 1)) tried -= 1;
     const startAt = Array(n).fill(null);
     const finishAt = Array(n).fill(null);
     finishAt[i] = tried;
@@ -161,7 +177,9 @@ function simulate(schedule) {
         if (link.from !== p || !counted(link.to) || activities[link.to].status === 'done') continue;
         if ((link.type === 'SS' || link.type === 'SF') && startAt[p] === null) continue;
         const want = pull(link, p, startAt[p], finishAt[p]);
-        const [s, f] = place(link.to, want.begin ?? -HORIZON, want.finish ?? -Infinity);
+        let [s, f] = place(link.to, want.begin ?? -HORIZON, want.finish ?? -Infinity);
+        f = settle(link.to, f);
+        if (activities[link.to].type === 'finish') s = f;
         if (finishAt[link.to] !== null && f <= finishAt[link.to] && (startAt[link.to] === null || s <= startAt[link.to])) continue;
         startAt[link.to] = activities[link.to].status === 'open' ? Math.max(startAt[link.to] ?? -Infinity, s) : null;
         finishAt[link.to] = Math.max(finishAt[link.to] ?? -Infinity, f);
@@ -303,6 +321,9 @@ const HAND = [
   ['a finish milestone can be required on a Friday', [t('A', 1), t('F', 0, { type: 'finish', ...on('fnet', 4) })], ['A>F'], { A: [0, 1, 4], F: [5, 5, 0] }, 5],
   ['As Late As Possible changes no early date', [t('A', 1, on('alap', 0)), t('B', 3)], [], { A: [0, 1, 2], B: [0, 3, 0] }, 3],
 
+  ['a finish milestone holds the work before it to its own calendar', [t('P', 5, { calendar: 'six' }), t('F', 0, { type: 'finish' }), t('S', 1)], ['P>F', 'F>S'], { P: [0, 5, 0], F: [5, 5, 0], S: [7, 8, 0] }, 8, MIXED],
+  ['a finish milestone does not turn a day off into negative float', [t('P', 6, { calendar: 'six' }), t('F', 0, { type: 'finish' }), t('S', 1)], ['P>F', 'F>S'], { P: [0, 6, 0], F: [6, 6, 0], S: [7, 8, 0] }, 8, MIXED],
+
   ['work in progress continues from the data date', [t('A', 9, { status: 'active', actualStart: MON - 10, remaining: 2 }), t('B', 1)], ['A>B'], { A: [0, 2, 0], B: [2, 3, 0] }, 3],
   ['retained logic: work started early waits for its predecessor', [t('A', 2), t('B', 5, { status: 'active', actualStart: MON - 3, remaining: 3 })], ['A>B'], { A: [0, 2, 0], B: [2, 5, 0] }, 5],
   ['finished work drives nothing past the data date', [t('A', 5, { status: 'done', remaining: 0, actualStart: MON - 10, actualFinish: MON - 3 }), t('B', 2)], ['A>B'], { B: [0, 2, 0] }, 2],
@@ -323,6 +344,17 @@ function calculation() {
     H.deep(name, got, want);
     H.near(`${name}: the end`, r.end - MON, end, 1e-6);
   }
+
+  H.suite('calculation, the planned start of the project');
+  const startOf = (schedule, id) => by(schedule, calculate(schedule), 'es', id) - MON;
+  const later = { plannedStart: MON + 7 };
+  H.eq('work waits for a planned start after the data date', startOf(build([t('A', 2)], [], later), 'A'), 7);
+  H.eq('a planned start before the data date changes nothing', startOf(build([t('A', 2)], [], { plannedStart: MON - 7 }), 'A'), 0);
+  H.eq('once work has started, the planned start is not applied',
+    startOf(build([t('A', 9, { status: 'active', actualStart: MON - 3, remaining: 2 }), t('B', 1)], [], later), 'B'), 0);
+  const said = schedule => inspect(schedule).notes.some(n => /planned start/.test(n));
+  H.check('the report says when the planned start was used', said(build([t('A', 2)], [], later)));
+  H.check('and says nothing when it was not', !said(build([t('A', 2)], [], { plannedStart: MON - 7 })));
 
   H.suite('calculation, against a second method');
   const deep = process.argv.includes('--deep') ? 10 : 1;

@@ -157,6 +157,31 @@ function xerSuite() {
     road.notes.some(n => /progress override or actual dates/.test(n)), road.notes.join(' | '));
   H.check('ROAD has no links inside its own file, only the one that leaves it', road.links.length === 0);
 
+  H.suite('xer: the planned start, and what the page’s own path does not read');
+  const small = ({ task = {}, status = 'TK_NotStart', saturday = '', options = 'Y' } = {}) => {
+    const fields = { task_id: '1', proj_id: '1', clndr_id: '1', task_code: 'A', task_name: 'A', task_type: 'TT_Task', status_code: status,
+      target_drtn_hr_cnt: '8', remain_drtn_hr_cnt: '8', cstr_type: '', suspend_date: '', expect_end_date: '', ...task };
+    const day = (n, hours) => `(0||${n}()(${hours ? `(0||0(s|08:00|f|${hours})())` : ''}))`;
+    const data = `(0||CalendarData()((0||DaysOfWeek()(${[1, 2, 3, 4, 5, 6, 7].map(n => day(n, n === 1 ? '' : n === 7 ? saturday : '16:00')).join('')}))(0||Exceptions()())))`;
+    const table = (name, row) => [`%T\t${name}`, `%F\t${Object.keys(row).join('\t')}`, `%R\t${Object.values(row).join('\t')}`];
+    return readXer(['ERMHDR\t23.12',
+      ...table('PROJECT', { proj_id: '1', proj_short_name: 'P', plan_start_date: '2026-03-02 00:00', last_recalc_date: '2026-02-02 00:00' }),
+      ...table('CALENDAR', { clndr_id: '1', day_hr_cnt: '8', clndr_data: data }),
+      ...table('SCHEDOPTIONS', { proj_id: '1', sched_use_expect_end_flag: options }),
+      ...table('TASK', fields), '%E'].join('\n'))[0];
+  };
+  const unread = options => small(options).notes.filter(n => /page’s own path calculation/.test(n)).map(n => n.split(':')[0]);
+  H.eq('the planned start is read', iso([small().project.plannedStart])[0], '2026-03-02');
+  H.deep('a plain schedule gets no warning', unread(), []);
+  H.deep('suspended work is named', unread({ task: { suspend_date: '2026-02-03 08:00' } }), ['Suspended work']);
+  H.deep('As Late As Possible is named', unread({ task: { cstr_type: 'CS_ALAP' } }), ['As Late As Possible constraints']);
+  H.deep('resource-dependent work is named', unread({ task: { task_type: 'TT_Rsrc' } }), ['Resource-dependent activities']);
+  H.deep('an expected finish is named', unread({ task: { expect_end_date: '2026-03-09 16:00' } }), ['Expected finish dates']);
+  H.deep('unless P6 was told to ignore it', unread({ task: { expect_end_date: '2026-03-09 16:00' }, options: 'N' }), []);
+  H.deep('a half-day Saturday is named', unread({ saturday: '12:00' }), ['Calendars with uneven working days']);
+  H.deep('a full Saturday is not', unread({ saturday: '16:00' }), []);
+  H.deep('finished work raises no warning', unread({ status: 'TK_Complete', saturday: '12:00', task: { task_type: 'TT_Rsrc', suspend_date: '2026-01-03 08:00' } }), []);
+
   H.suite('xer: calendars with holidays and weekdays');
   const five = quay.calendars.get('1');
   const sunThu = quay.calendars.get('2');

@@ -7,7 +7,7 @@
    schedule = {
      format   'xer' | 'p6xml' | 'mspdi' | 'table'
      file     name of the file it came from
-     project  { id, name, dataDate, mustFinish, dataDateFrom }
+     project  { id, name, dataDate, mustFinish, plannedStart, dataDateFrom }
      activities [ activity ]          links [ { from, to, type, lag } ]
      calendars  Map(id -> calendar)   notes [ string ]
      has      which optional fields the file carries at all
@@ -152,7 +152,7 @@ function makeSchedule({ format, has = {}, file = '', project = {}, activities, l
   const some = key => activities.some(a => a[key] !== null);
   return {
     format, file,
-    project: { id: '', name: '', dataDate: null, mustFinish: null, dataDateFrom: '', ...project },
+    project: { id: '', name: '', dataDate: null, mustFinish: null, plannedStart: null, dataDateFrom: '', ...project },
     activities, links, calendars, notes,
     has: {
       links: true, constraints: true, type: true,
