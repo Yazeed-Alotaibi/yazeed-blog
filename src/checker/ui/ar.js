@@ -209,7 +209,7 @@ const date = (text, T) => {
 };
 const time = (text, T) => { const m = /^(-?[\d,.]+) working days?$/.exec(text); return m ? T.arDays(n(m[1])) : text; };
 const NAMES = {
-  'Responsible party': 'الجهة المسؤولة', 'Contractor response': 'رد المقاول', 'Internal notes': 'الملاحظات الداخلية', Reason: 'السبب', Observation: 'الملاحظة', Impact: 'الأثر', Action: 'الإجراء',
+  'Responsible party': 'الجهة المسؤولة', 'Contractor response': 'رد المقاول', 'Internal notes': 'الملاحظات الداخلية', Reason: 'السبب', Observation: 'الملاحظة', 'The observation': 'الملاحظة', Impact: 'الأثر', Action: 'الإجراء',
   observation: 'الملاحظة', impact: 'الأثر', action: 'الإجراء', evidence: 'الدليل'
 };
 const named = text => NAMES[text] ?? iso(text);
@@ -344,6 +344,7 @@ const PATTERNS = [
   ['Responsible party set to (.+)', m => `حُددت الجهة المسؤولة: ${iso(m[1])}`],
   ['(Contractor response|Internal notes) changed', m => `تغير حقل «${NAMES[m[1]]}»`],
   ['Due date set to (.+)', m => `حُدد الموعد: ${m[1]}`],
+  ['Reopened: found again in (?:revision (.+)|this revision)', m => m[1] ? `أعيد فتحها: ظهرت مرة أخرى في الإصدار ${iso(m[1])}` : 'أعيد فتحها: ظهرت مرة أخرى في هذا الإصدار'],
   ['Rejected: (.+)', m => `استُبعدت: ${iso(m[1])}`],
   ['Status changed to (open|answered|closed|reopened)', m => `تغيرت الحالة إلى: ${STATE[m[1]]}`],
   ['Evidence changed from (.+) to (.+)', m => `تغير الدليل من ${iso(m[1])} إلى ${iso(m[2])}`]
@@ -359,7 +360,7 @@ export function hear(text, T) {
   const known = T.reason(said, 'ar');
   if (known !== said) return known;
   /* An error on one comment starts with its reference. */
-  const on = /^([A-Z]{3}-\d+): (.+)$/s.exec(said);
+  const on = /^((?:SCH-)?[A-Z]{3}-\d+): (.+)$/s.exec(said);
   if (on) { const rest = hear(on[2], T); return rest === null ? null : `\u2068${on[1]}\u2069: ${rest}`; }
   for (const [pattern, say] of PATTERNS) { const m = pattern.exec(said); if (m) return say(m, T); }
   return null;

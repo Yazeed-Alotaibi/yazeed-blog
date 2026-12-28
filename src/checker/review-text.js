@@ -405,11 +405,12 @@ const FORMS = {
   missed: (c, a) => {
     if (a.baseFinish === null) return null;
     const due = formatDay(a.baseFinish);
+    const ended = a.actualFinish ?? (a.status === 'done' ? a.finish : null);
     const ar = `موعد انتهائه في خط الأساس ${arDay(a.baseFinish)}`;
-    return a.actualFinish === null
+    return ended === null
       ? form(`Due ${due}, not finished`, `${ar}، ولم ينتهِ بعد`, `was due to finish on ${due} in the baseline and is not finished`, `${ar}، ولم ينتهِ بعد`)
-      : form(`Due ${due}, finished ${formatDay(a.actualFinish)}`, `${ar}، وانتهى فعليًا في ${arDay(a.actualFinish)}`,
-        `was due to finish on ${due} in the baseline and finished on ${formatDay(a.actualFinish)}`, `${ar}، وانتهى فعليًا في ${arDay(a.actualFinish)}`);
+      : form(`Due ${due}, finished ${formatDay(ended)}`, `${ar}، وانتهى فعليًا في ${arDay(ended)}`,
+        `was due to finish on ${due} in the baseline and finished on ${formatDay(ended)}`, `${ar}، وانتهى فعليًا في ${arDay(ended)}`);
   },
   cpli: (c, a) => {
     const cpm = c.cpm();
