@@ -20,6 +20,7 @@ const VIEWS = [
   ['compare', msg('Compare'), Compare], ['review', msg('Review'), Review], ['replay', msg('Replay'), Replay]
 ];
 const NO_FILTER = { check: '', wbs: '', q: '', show: 'all' };
+const TABLE = { hidden: ['freeFloat', 'remaining', 'calendar', 'constraint', 'baseStart'], grouped: false, closed: new Set(), sort: null };
 const NO_COMMENTS = { list: [], meta: null, revision: null, form: null };
 const dirtyReview = review => !!review && review.list.some(c => c.edited || c.decision !== 'draft');
 let serial = 0;
@@ -44,6 +45,8 @@ function App() {
   const [baseline, setBaseline] = useState(null);
   const [view, setView] = useState('overview');
   const [filter, setFilter] = useState(NO_FILTER);
+  const [table, setTable] = useState(TABLE);   /* how the activity table is set out */
+  const [views, setViews] = useState([]);
   const [picked, setPicked] = useState(null);
   const [settings, setSettings] = useState({ ...E.DEFAULTS });
   const [reviews, setReviews] = useState(() => new Map());
@@ -154,7 +157,7 @@ function App() {
   }
   function clear() {
     if ([...reviews.values()].some(dirtyReview) && !confirm(t('Close every schedule and delete the review comments? Save the review first if you need it.'))) return;
-    setRevisions([]); setCurrent(null); setBaseline(null); setPicked(null); setFilter(NO_FILTER); setReviews(new Map()); setView('overview');
+    setRevisions([]); setCurrent(null); setBaseline(null); setPicked(null); setFilter(NO_FILTER); setTable(TABLE); setReviews(new Map()); setView('overview');
     groups.current = [];
   }
 
@@ -203,7 +206,7 @@ function App() {
   </>;
 
   const View = VIEWS.find(([key]) => key === view)[2];
-  const shared = { revision, revisions, settings, change, filter, setFilter, go, picked, setPicked, baseline, chooseBaseline, setDataDate, comments, setComments, demo, decisions, decide };
+  const shared = { revision, revisions, settings, change, filter, setFilter, table, setTable, views, setViews, go, picked, setPicked, baseline, chooseBaseline, setDataDate, comments, setComments, demo, decisions, decide };
   return (
     <div className="shell" data-over={over || undefined}>
       <nav className="rail" aria-label={t('Schedule tools')} data-open={menu || undefined}>

@@ -78,10 +78,12 @@ export function useWindow(total, size) {
    file, which keeps its own direction. The first column stays in place and
    holds the button that opens a row. On a phone each row becomes a card.
    `groups` { arrange(sorted), closed, toggle(key), name(head) } puts headings
-   between the rows; a column's total(head) fills its cell in a heading. */
-export function DataTable({ label, columns, rows, rowKey, onOpen, openLabel, selected, empty = t('Nothing to show.'), select, groups }) {
+   between the rows; a column's total(head) fills its cell in a heading.
+   `sort` [order, change] lets the screen keep the order instead of the table. */
+export function DataTable({ label, columns, rows, rowKey, onOpen, openLabel, selected, empty = t('Nothing to show.'), select, groups, sort }) {
   const narrow = useMedia('(max-width: 44rem)');
-  const [order, setOrder] = useState(null);
+  const own = useState(null);
+  const [order, setOrder] = sort || own;
   const [widths, setWidths] = useState({});
   const size = narrow ? 92 : 46;
   const column = order && columns.find(c => c.key === order.key);

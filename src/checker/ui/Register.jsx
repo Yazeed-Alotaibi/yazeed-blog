@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { E, save, saveSheet, fileName } from './engine.js';
 import { DataTable, Facts, Icon, Panel, Severity } from './parts.jsx';
 import { constraint, constraintName, day, dir, evidence, link, listed, msg, num as number, plural, rule, t, workDays } from './words.js';
+import { Views } from './Views.jsx';
 import { activityCsv, activitySheet } from './sheets.js';
 
 export const STATUS = { open: msg('Not started'), active: msg('In progress'), done: msg('Finished') };
@@ -34,14 +35,16 @@ export function Filters({ revision, filter, setFilter, all }) {
     for (const r of all) for (let n = 1; n <= Math.min(3, r.a.wbs.length); n += 1) names.add(r.a.wbs.slice(0, n).join(' / '));
     return [...names].slice(0, 400);
   }, [all]);
-  const checks = revision.report.checks.filter(c => c.found > 0);
+  /* A filter from a saved view or another revision stays visible even when nothing here matches it. */
+  const checks = revision.report.checks.filter(c => c.found > 0 || c.key === filter.check);
+  const named = filter.wbs && !areas.includes(filter.wbs) ? [filter.wbs, ...areas] : areas;
   const on = filter.check || filter.wbs || filter.q || filter.show !== 'all';
   return (
     <div className="filters">
       <div className="field"><label htmlFor="find">{t('Find')}</label><input id="find" type="search" placeholder={t('ID, name or WBS')} value={filter.q} onChange={e => setFilter({ ...filter, q: e.target.value })} /></div>
       <div className="field"><label htmlFor="show">{t('Show')}</label><select id="show" value={filter.show} onChange={e => setFilter({ ...filter, show: e.target.value })}>{SHOW.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></div>
       <div className="field"><label htmlFor="check">{t('Check')}</label><select id="check" value={filter.check} onChange={e => setFilter({ ...filter, check: e.target.value })}><option value="">{t('Any check')}</option>{checks.map(c => <option key={c.key} value={c.key}>{rule(c.key).name} ({c.found})</option>)}</select></div>
-      {areas.length > 0 && <div className="field"><label htmlFor="wbs">{t('WBS')}</label><select id="wbs" value={filter.wbs} onChange={e => setFilter({ ...filter, wbs: e.target.value })}><option value="">{t('Every area')}</option>{areas.map(n => <option key={n} value={n}>{n}</option>)}</select></div>}
+      {named.length > 0 && <div className="field"><label htmlFor="wbs">{t('WBS')}</label><select id="wbs" value={filter.wbs} onChange={e => setFilter({ ...filter, wbs: e.target.value })}><option value="">{t('Every area')}</option>{named.map(n => <option key={n} value={n}>{n}</option>)}</select></div>}
       {on && <button type="button" className="link" onClick={() => setFilter({ check: '', wbs: '', q: '', show: 'all' })}>{t('Clear filters')}</button>}
     </div>
   );
@@ -50,12 +53,12 @@ export function Filters({ revision, filter, setFilter, all }) {
 /* How many rows are left after filtering. */
 export const shownOf = (rows, all) => rows.length === all.length ? plural(all.length, 'activity', 'activities') : t('{n} of {total}', { n: rows.length.toLocaleString('en'), total: plural(all.length, 'activity', 'activities') });
 const num = v => v === null ? '' : number(v);
-export function Register({ revision, filter, setFilter, picked, setPicked }) {
+export function Register({ revision, filter, setFilter, table, setTable, views, setViews, picked, setPicked }) {
   const { schedule, report } = revision;
   const [rows, all] = useRows(revision, filter);
-  const [hidden, setHidden] = useState(() => new Set(['freeFloat', 'remaining', 'calendar', 'constraint', 'baseStart']));
-  const [grouped, setGrouped] = useState(false);
-  const [closed, setClosed] = useState(() => new Set());
+  const { hidden, grouped, closed } = table;
+  const setClosed = next => setTable({ ...table, closed: next });
+  const sort = [table.sort, change => setTable(old => ({ ...old, sort: change(old.sort) }))];
   const root = useMemo(() => grouped && schedule.has.wbs ? E.tree.tree(rows) : null, [grouped, rows, schedule]);
   const arrange = useCallback(sorted => E.tree.flatten(root, sorted, closed), [root, closed]);
   const toggle = key => { const next = new Set(closed); if (next.has(key)) next.delete(key); else next.add(key); setClosed(next); };
@@ -84,13 +87,14 @@ export function Register({ revision, filter, setFilter, picked, setPicked }) {
     <Panel id="register" title={shownOf(rows, all)}
       note={root ? t('A heading shows the lowest float of unfinished work, the first start and the last finish below it.') : ''}
       actions={<>
-        {schedule.has.wbs && <label className="tick"><input type="checkbox" checked={grouped} onChange={e => setGrouped(e.target.checked)} />{t('Group by WBS')}</label>}
+        {schedule.has.wbs && <label className="tick"><input type="checkbox" checked={grouped} onChange={e => setTable({ ...table, grouped: e.target.checked })} />{t('Group by WBS')}</label>}
         {root && <><button type="button" className="button" onClick={() => setClosed(new Set())}>{t('Open all')}</button><button type="button" className="button" onClick={() => setClosed(new Set(E.tree.keysOf(root)))}>{t('Close all')}</button></>}
-        <details className="menu"><summary className="button">{t('Columns')}</summary><div>{columns.slice(1).map(c => <label className="tick" key={c.key}><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => { const next = new Set(hidden); if (next.has(c.key)) next.delete(c.key); else next.add(c.key); setHidden(next); }} />{c.label}</label>)}</div></details>
+        <details className="menu"><summary className="button">{t('Columns')}</summary><div>{columns.slice(1).map(c => <label className="tick" key={c.key}><input type="checkbox" checked={!hidden.includes(c.key)} onChange={() => setTable({ ...table, hidden: hidden.includes(c.key) ? hidden.filter(k => k !== c.key) : [...hidden, c.key] })} />{c.label}</label>)}</div></details>
+        <Views {...{ views, setViews }} now={{ hidden, grouped, sort: table.sort, filter }} apply={v => { setTable({ hidden: v.hidden, grouped: v.grouped, sort: v.sort, closed: new Set() }); setFilter(v.filter); }} />
         <button type="button" className="button" disabled={!rows.length} onClick={() => saveSheet(activitySheet(revision.name, schedule, rows, report), `${fileName(revision.name)} - activities`, t('Activities'))}>{t('Download list (Excel)')}</button>
         <button type="button" className="button" disabled={!rows.length} onClick={() => save(activityCsv(revision.name, schedule, rows, report), `${fileName(revision.name)} - activities.csv`, 'text/csv')}>{t('Download CSV')}</button></>}>
       <Filters {...{ revision, filter, setFilter, all }} />
-      <DataTable label={t('Activities')} columns={columns.filter(c => !hidden.has(c.key))} rows={rows} rowKey={r => r.a.i} selected={r => r.a.i === picked} onOpen={r => setPicked(r.a.i)} openLabel={r => E.label(r.a)} groups={groups} empty={t('No activity matches these filters.')} />
+      <DataTable label={t('Activities')} columns={columns.filter(c => !hidden.includes(c.key))} rows={rows} rowKey={r => r.a.i} selected={r => r.a.i === picked} onOpen={r => setPicked(r.a.i)} openLabel={r => E.label(r.a)} groups={groups} sort={sort} empty={t('No activity matches these filters.')} />
     </Panel>
   );
 }

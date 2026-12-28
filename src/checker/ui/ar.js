@@ -28,6 +28,7 @@ export const fill = (text, values, arabic) => !values ? text : text.replace(/\{(
 const NOUNS = {
   revision: ['إصدار واحد', 'إصداران', 'إصدارات', 'إصدارًا', 'إصدار'],
   finding: ['حالة مرصودة واحدة', 'حالتان مرصودتان', 'حالات مرصودة', 'حالة مرصودة', 'حالة مرصودة'],
+  view: ['طريقة عرض واحدة', 'طريقتا عرض', 'طرق عرض', 'طريقة عرض', 'طريقة عرض'],
   activity: ['نشاط واحد', 'نشاطان', 'أنشطة', 'نشاطًا', 'نشاط'],
   day: ['يوم واحد', 'يومان', 'أيام', 'يومًا', 'يوم'],
   decision: ['قرار واحد', 'قراران', 'قرارات', 'قرارًا', 'قرار'],
@@ -117,6 +118,10 @@ export const WORDS = {
   'Row in the file': 'رقم الصف في الملف', 'Waits for': 'يعتمد على', 'An activity outside this file.': 'نشاط خارج هذا الملف.', 'Nothing.': 'لا شيء.', 'Holds up': 'يعتمد عليه', 'In each revision': 'في كل إصدار', Revision: 'الإصدار', 'Not in it': 'غير موجود فيه', 'Review comments': 'ملاحظات المراجعة', 'Show on the timeline': 'عرض على المخطط الزمني',
   'Nothing to show.': 'لا يوجد ما يُعرض.', 'Select all': 'تحديد الكل', 'Select {name}': 'تحديد {name}', 'Enter a number from {min} to {max}.': 'أدخل رقمًا من {min} إلى {max}.',
   'Group by WBS': 'التجميع حسب WBS', 'Open all': 'فتح الكل', 'Close all': 'طي الكل', 'In {n}': 'في {n}', 'A heading shows the lowest float of unfinished work, the first start and the last finish below it.': 'يعرض كل عنوان أقل فائض للأعمال غير المكتملة تحته، وأول بداية وآخر انتهاء.',
+  /* Saved views */
+  Views: 'طرق العرض', 'Saved: {name}': 'حُفظ: {name}', 'Deleted: {name}': 'حُذف: {name}', 'There is no room for another view. Delete one first.': 'لا يوجد مكان لطريقة عرض أخرى. احذف واحدة أولًا.', 'There is no room for these views. Delete some first.': 'لا يوجد مكان لطرق العرض هذه. احذف بعضها أولًا.', 'Give the view a name.': 'اكتب اسمًا لطريقة العرض.',
+  'This file does not hold saved views.': 'لا يحتوي هذا الملف على طرق عرض محفوظة.', 'Delete {name}': 'حذف {name}', 'Name this view': 'اسم طريقة العرض', 'Save view': 'حفظ العرض', 'Open views file': 'فتح ملف طرق العرض', 'Save to a file': 'حفظ في ملف',
+  'A view keeps the columns, order, grouping and filters. Closing the tab deletes it, so save your views to a file to use them again.': 'تحفظ طريقة العرض الأعمدة والترتيب والتجميع وعوامل التصفية. إغلاق التبويب يحذفها، لذلك احفظها في ملف لاستخدامها مرة أخرى.',
   /* Timeline */
   'This file has no dates to draw.': 'لا يحتوي هذا الملف على تواريخ لرسمها.', Planned: 'مخطط', 'Critical (thick outline)': 'حرج (إطار سميك)', Baseline: 'خط الأساس', 'Zoom out': 'تصغير', 'Zoom in': 'تكبير', Fit: 'ملاءمة', 'no start': 'دون بداية', 'no finish': 'دون نهاية',
   '{name}: {from} to {to}': '{name}: من {from} إلى {to}', '{name}: {from} to {to}, float {float}': '{name}: من {from} إلى {to}، الفائض {float}', 'Dates and float come from the file. Choose an activity to see its links.': 'التواريخ والفائض مأخوذة من الملف. اختر نشاطًا لعرض روابطه.', 'Sort by start date': 'الترتيب حسب البداية',

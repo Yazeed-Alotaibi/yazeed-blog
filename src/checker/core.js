@@ -13,6 +13,7 @@ const review = require('./review.js');
 const group = require('./group.js');
 const network = require('./network.js');
 const tree = require('./tree.js');
+const views = require('./views.js');
 const demo = require('./demo.js');
 const xlsx = require('../site/scripts/xlsx.js');
 
@@ -51,4 +52,4 @@ async function run(job, input) {
   }
 }
 
-module.exports = { ...model, ...checks, ...compare, trackOf, review, group, network, tree, words: require('./review-text.js'), demo, xlsx, FIELDS, toDay, run };
+module.exports = { ...model, ...checks, ...compare, trackOf, review, group, network, tree, views, words: require('./review-text.js'), demo, xlsx, FIELDS, toDay, run };
