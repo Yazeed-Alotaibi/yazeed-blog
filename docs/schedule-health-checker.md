@@ -109,17 +109,32 @@ to more time.
 
 | Source | Used for | Read by the author of this file |
 |---|---|---|
-| DCMA 14-point assessment | Points 1 to 14: limits of 5% missing links, 0 leads, 5% lags, 90% finish-to-start, 5% fixed dates, 5% high float (44 days), 0 negative float, 5% long activities (44 days), 0 invalid dates, 5% missed, CPLI and BEI of 0.95 | **Not the original.** The limits come from agreeing secondary sources: Deltek Acumen metric descriptions (November 2026), schedulereader.com and schedulelens.com |
+| [DCMA-EA PAM 200.1](https://mosaicprojects.com.au/PDF-Gen/DCMA-PAM-200-1.pdf), October 2012, sections 3.1.2.3, 3.1.2.4 and 4 (a mirror; the dcma.mil link did not open) | Points 1 to 14: limits of 5% missing links, 0 leads, 5% lags, 90% finish-to-start, 5% fixed dates, 5% high float (44 days), 0 negative float, 5% long activities (44 days), 0 invalid dates, 5% missed, CPLI and BEI of 0.95 | Yes. The limits match. The counting rules differ as listed below |
 | [GAO Schedule Assessment Guide, GAO-16-89G](https://www.gao.gov/products/gao-16-89g), December 2015 | Dangling logic, circular links, near-critical work, updating with progress | Yes |
 | [P6 XER Import/Export Data Map Guide](https://docs.oracle.com/en/industries/construction-engineering/primavera-p6-project/26/p6-xer-proj/p6-eppm-xer-import-export-data-map-guide-project.pdf), G57491-01, October 2026 | Field names | Yes |
 | [Microsoft Project XML schema](https://learn.microsoft.com/en-us/office-project/xml-data-interchange/xml-schema-for-the-tasks-element) | Field names and codes | Yes |
 | MPXJ source | Checking code values only. No code was copied | Relevant parts |
 | AACE 29R-03 (forensic analysis), 49R-06 (critical path), 78R-13 (baseline review) | **Nothing.** Listed as further reading | Titles only |
 
-Known differences from DCMA: milestones stay in the count, the original
-duration stands in for the baseline duration in point 8, and No Later Than
-constraints count only when the user says so. This is why the page makes no
-claim of DCMA or GAO compliance.
+Known differences from the DCMA pamphlet:
+
+- It leaves milestones out of every metric. The page keeps them in the
+  unfinished activities and says so.
+- Point 5 counts Start No Later Than and Finish No Later Than as hard. The page
+  counts them only when the user ticks that setting, and "DCMA points only"
+  does not tick it.
+- Point 8 uses baseline duration, and only for work whose baseline start is in
+  the detail planning window. The page uses original duration for all
+  unfinished work.
+- Point 1 has no exemption for a project start and finish. The page allows one
+  of each.
+- Point 11 leaves out activities with no baseline start or finish. The page
+  needs only the baseline finish.
+- Point 12 names no size of delay. The 600 days and 2% are the page's choice.
+- Point 13 measures to the next milestone. The page measures to the latest
+  unfinished finish.
+
+This is why the page makes no claim of DCMA or GAO compliance.
 
 ## Privacy and safety
 
@@ -177,12 +192,34 @@ older laptop will be slower.
 Scrolling the activity list stayed near 60 frames a second at every size.
 `node tests/checker-bench.js` times the engine alone.
 
+## Compared with MPXJ
+
+`node tools/mpxj-check.js` compares the page's own path with the schedulers in
+[MPXJ](https://www.mpxj.org/) 16.12.2. It takes your own files as arguments, or
+runs the 12 made-up revisions. It needs Java and the MPXJ jars; see the top of
+the script. Result on 28 December 2026, 1,251 unfinished activities:
+
+| Demo files | Early finish differs | Total float differs |
+|---|---|---|
+| As built (calendars of 8 and 10 hours) | 11 | 786 |
+| Every calendar set to 8 hours | 9 | 9 |
+
+- **Different daily hours.** MPXJ works by clock time, the page by parts of a
+  day. A successor can start in the last hour a longer shift has left that day,
+  so dates move by up to a few days and float by a fraction of a day.
+- **Work finished out of sequence.** All 9 differences at equal hours are in
+  `water-update-3`. An activity is finished while its predecessor has not
+  started. MPXJ still carries that logic to the successors, 40 days later. The
+  page does not. Which one P6 does has not been checked.
+
+The demo files' stored dates and float come from the page's own generator, so
+their agreement with the page proves nothing.
+
 ## Not verified
 
 - **No comparison with real P6 or Microsoft Project results.** The path
   calculation is tested against known answers and a second reference
   calculation in the tests. The demo files open in MPXJ, not in P6.
-- **The DCMA document itself was not read.** See the table above.
 - **The Arabic was not reviewed by a professional translator.**
 - Not tested on a physical phone, in Safari or Firefox, with a screen reader,
   or in desktop Excel. Workbooks were opened with LibreOffice and openpyxl.
@@ -200,7 +237,7 @@ reviews, two replays side by side, image export of charts, stored projects.
 1. Export one schedule you are allowed to use from P6 with its schedule log.
    Compare float and dates with the page, and record the differences here.
 2. Have an Arabic-speaking planner read every screen and one full report.
-3. Read the DCMA document and confirm each limit.
+3. Decide on the DCMA differences above, starting with No Later Than.
 4. Try the page on a phone, in Safari and with a screen reader.
 5. Then decide which item under **Not built** people ask for.
 
