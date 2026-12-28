@@ -16,7 +16,7 @@
   ],
   "home": {
     "_comment": "The homepage row of sitemap.xml. Bump when index.html changes in a way a reader would notice; tools/newpage.js bumps it when a page ships, since a new page changes the desk.",
-    "updated": "2026-12-20"
+    "updated": "2026-12-28"
   },
   "simulation": {
     "slug": "project-management-simulation",
@@ -28,6 +28,12 @@
       { "card": "emv", "label": "Expected monetary value", "invitation": "Decide which risks to fund before they turn into costs." },
       { "card": "float", "label": "Schedule float", "invitation": "Choose how to recover from a delay before handover." }
     ]
+  },
+  "checker": {
+    "slug": "schedule-health-checker",
+    "title": "Schedule Health Checker for Primavera P6 and MS Project",
+    "description": "Open a P6 or Microsoft Project schedule in your browser. Find missing logic, negative float and bad dates, compare revisions and write review comments.",
+    "updated": "2026-12-28"
   },
   "pages": [
     {

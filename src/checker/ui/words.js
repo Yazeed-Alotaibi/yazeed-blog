@@ -61,10 +61,10 @@ export const reason = text => T.reason(text, lang);
 export const evidence = (finding, { schedule, report }) => T.evidence(finding, schedule, report, lang);
 export const field = f => lang === 'ar' ? ar.FIELDS[f.key] : f.label;
 export const demoAbout = d => lang === 'ar' ? ar.DEMOS[d.key] : d.about;
-export const constraint = c => lang === 'ar' ? ar.constraint(c.type, T.dayText(c.date, 'ar')) : `${E.CONSTRAINTS[c.type]} ${E.formatDay(c.date)}`.trim();
-export const constraintName = type => lang === 'ar' ? ar.CONSTRAINT[type][0] : E.CONSTRAINTS[type];
+export const constraint = c => lang === 'ar' ? ar.constraint(T.CONSTRAINT_AR[c.type], T.dayText(c.date, 'ar')) : `${E.CONSTRAINTS[c.type]} ${E.formatDay(c.date)}`.trim();
+export const constraintName = type => lang === 'ar' ? T.CONSTRAINT_AR[type][0] : E.CONSTRAINTS[type];
 export const link = l => lang === 'ar' ? ar.link(l.type, l.lag, T) : `${l.type}${l.lag === null ? ', lag not readable' : l.lag ? `, lag ${E.days(l.lag)}` : ''}`;
 /* One side of a change. What it holds depends on the kind of change. */
-export const changed = (kind, text) => lang === 'ar' ? ar.changed(kind, text, T) : text;
+export const changed = (kind, text) => lang === 'ar' ? ar.changed(kind, text, T, E.CONSTRAINTS) : text;
 
 if (lang === 'ar') apply();

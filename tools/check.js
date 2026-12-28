@@ -68,6 +68,13 @@ var STEPS = [
     fix: 'node tools/gamepage.js'
   },
   {
+    label: 'schedule health checker',
+    script: path.join('tools', 'checkerpage.js'),
+    write: [],
+    verify: ['--check'],
+    fix: 'node tools/checkerpage.js'
+  },
+  {
     label: 'sitemap',
     script: path.join('tools', 'sitemap.js'),
     write: [],

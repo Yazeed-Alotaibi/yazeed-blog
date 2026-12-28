@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { E, saveSheet, fileName } from './engine.js';
+import { E, save, saveSheet, fileName } from './engine.js';
 import { DataTable, Facts, Icon, Panel, Severity } from './parts.jsx';
 import { constraint, constraintName, day, evidence, link, listed, msg, num as number, plural, rule, t, workDays } from './words.js';
-import { activitySheet } from './sheets.js';
+import { activityCsv, activitySheet } from './sheets.js';
 
 export const STATUS = { open: msg('Not started'), active: msg('In progress'), done: msg('Finished') };
 export const TYPE = { task: msg('Activity'), start: msg('Start milestone'), finish: msg('Milestone'), loe: msg('Level of effort'), summary: msg('Summary') };
@@ -74,7 +74,8 @@ export function Register({ revision, filter, setFilter, picked, setPicked }) {
     <Panel id="register" title={shownOf(rows, all)}
       actions={<>
         <details className="menu"><summary className="button">{t('Columns')}</summary><div>{columns.slice(1).map(c => <label className="tick" key={c.key}><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => { const next = new Set(hidden); if (next.has(c.key)) next.delete(c.key); else next.add(c.key); setHidden(next); }} />{c.label}</label>)}</div></details>
-        <button type="button" className="button" disabled={!rows.length} onClick={() => saveSheet(activitySheet(revision.name, schedule, rows, report), `${fileName(revision.name)} - activities`, t('Activities'))}>{t('Download list (Excel)')}</button></>}>
+        <button type="button" className="button" disabled={!rows.length} onClick={() => saveSheet(activitySheet(revision.name, schedule, rows, report), `${fileName(revision.name)} - activities`, t('Activities'))}>{t('Download list (Excel)')}</button>
+        <button type="button" className="button" disabled={!rows.length} onClick={() => save(activityCsv(revision.name, schedule, rows, report), `${fileName(revision.name)} - activities.csv`, 'text/csv')}>{t('Download CSV')}</button></>}>
       <Filters {...{ revision, filter, setFilter, all }} />
       <DataTable label={t('Activities')} columns={columns.filter(c => !hidden.has(c.key))} rows={rows} rowKey={r => r.a.i} selected={r => r.a.i === picked} onOpen={r => setPicked(r.a.i)} openLabel={r => E.label(r.a)} empty={t('No activity matches these filters.')} />
     </Panel>

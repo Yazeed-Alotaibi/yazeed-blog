@@ -21,7 +21,14 @@ var suites = [
   require('./export'),
   require('./game'),
   require('./gamepage'),
-  require('./construction')
+  require('./construction'),
+  require('./checker-compare'),
+  require('./checker-review'),
+  require('./checker-demo'),
+  require('./checker-engine'),
+  require('./checker-read'),
+  require('./checker-arabic'),
+  require('./checkerpage')
 ];
 
 function run(pageFile, options) {

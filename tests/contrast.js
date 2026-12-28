@@ -22,6 +22,7 @@ var H = require('./harness');
 var ROOT = path.join(__dirname, '..');
 var CSS_FILE = path.join(ROOT, 'src', 'site', 'styles', 'command-deck.css');
 var GAME_CSS_FILE = path.join(ROOT, 'src', 'game', 'game.css');
+var CHECKER_CSS_FILE = path.join(ROOT, 'src', 'checker', 'ui', 'checker.css');
 
 var TEXT = 4.5;
 
@@ -137,9 +138,22 @@ var GAME_PAIRS = [
   ['ink-2', 'accent-soft', 1, 'trade-off hint on hover']
 ];
 
+var CHECKER_PAIRS = [
+  ['on-accent', 'accent', 1, 'primary action'],
+  ['ink', 'bad-soft', 1, 'critical label and error message'],
+  ['ink', 'warn-soft', 1, 'major label'],
+  ['ink', 'accent-soft', 1, 'selected row and note'],
+  ['ink-2', 'accent-soft', 1, 'supporting text in a selected row']
+];
+
 function run() {
   var sets = tokenSets(fs.readFileSync(CSS_FILE, 'utf8'));
   var gameTokens = declarations(fs.readFileSync(GAME_CSS_FILE, 'utf8'));
+
+  /* The checker keeps its one extra token on single lines, light then dark. */
+  var checkerRoots = fs.readFileSync(CHECKER_CSS_FILE, 'utf8').match(/:root \{[^}]*\}/g);
+  var checkerTokens = declarations(checkerRoots[0]);
+  var checkerDark = declarations(checkerRoots[1]);
 
   H.suite('Colour contrast');
   ['light', 'dark'].forEach(function (scheme) {
@@ -158,6 +172,12 @@ function run() {
     GAME_PAIRS.forEach(function (pair) {
       var r = ratio(game, pair[0], pair[1], pair[2]);
       H.check(scheme + ': simulation ' + pair[3] + ' reaches ' + TEXT + ':1',
+        r >= TEXT, 'measured ' + r.toFixed(2) + ':1');
+    });
+    var checker = Object.assign({}, sets[scheme].page, checkerTokens, scheme === 'dark' ? checkerDark : {});
+    CHECKER_PAIRS.forEach(function (pair) {
+      var r = ratio(checker, pair[0], pair[1], pair[2]);
+      H.check(scheme + ': schedule checker ' + pair[3] + ' reaches ' + TEXT + ':1',
         r >= TEXT, 'measured ' + r.toFixed(2) + ':1');
     });
   });

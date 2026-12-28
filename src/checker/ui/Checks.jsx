@@ -17,6 +17,7 @@ export function Checks({ revision, settings, change, go, setDataDate }) {
   const groups = [...new Set(report.checks.map(c => c.group))];
   const custom = Object.keys(settings.limits).length + Object.keys(settings.weights).length > 0;
   const { score } = report;
+  const profile = Object.keys(E.PROFILES).find(name => { const want = E.PROFILES[name]; const keys = Object.keys(settings.weights); return keys.length === Object.keys(want).length && keys.every(k => settings.weights[k] === want[k]); });
   const points = { kept: num(score.lines.reduce((s, l) => s + (l.kept || 0), 0)), total: score.covered };
   const setRule = (kind, key, value, standard) => { const next = { ...settings[kind] }; if (value === standard) delete next[key]; else next[key] = value; change({ [kind]: next }); };
   return <>
@@ -52,6 +53,7 @@ export function Checks({ revision, settings, change, go, setDataDate }) {
     </Panel>
     <Panel id="limits-title" title={t('Limits')} note={t('Changing one runs the checks again on every open revision.')} actions={custom || ['longTask', 'highFloat', 'nearCritical', 'longLag'].some(k => settings[k] !== E.DEFAULTS[k]) || settings.includeNoLater ? <button type="button" className="link" onClick={() => change({ ...E.DEFAULTS })}>{t('Use the standard limits')}</button> : null}>
       <div className="form-row">
+        <div className="field"><label htmlFor="profile">{t('Checks that count in the score')}</label><select id="profile" value={profile ?? 'own'} onChange={e => change({ weights: { ...E.PROFILES[e.target.value] } })} aria-describedby="profile-hint"><option value="all">{t('All checks')}</option><option value="dcma">{t('DCMA points only')}</option>{!profile && <option value="own">{t('Your own weights')}</option>}</select><p id="profile-hint">{t('Every check still runs.')}</p></div>
         <div className="field"><label htmlFor="date">{t('Data date of this revision')}</label><input id="date" type="date" value={E.isoDay(report.dataDate)} onChange={e => { const d = E.parseIsoDay(e.target.value); if (d !== null) setDataDate(revision.key, d); }} aria-describedby="date-hint" /><p id="date-hint">{schedule.project.dataDateFrom === 'file' ? t('Taken from the file.') : schedule.project.dataDate === null ? t('The file does not state one.') : t('You entered it.')}</p></div>
         <NumberField id="long-task" label={t('Long activity (working days)')} min={1} max={1000} value={settings.longTask} hint={t('DCMA uses 44.')} onValue={longTask => change({ longTask })} />
         <NumberField id="high-float" label={t('High float (working days)')} min={1} max={1000} value={settings.highFloat} hint={t('DCMA uses 44.')} onValue={highFloat => change({ highFloat })} />

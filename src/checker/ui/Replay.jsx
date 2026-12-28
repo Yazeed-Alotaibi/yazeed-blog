@@ -53,7 +53,6 @@ export function Replay({ revisions, setPicked, picked }) {
   const events = data.events.filter(e => e.r === at);
   const milestones = [...new Map(frames.flatMap(x => x.milestones).map(m => [m.id, m.name]))];
   const worst = Math.max(1, ...data.heat.flatMap(h => h.values.map(v => Math.abs(v?.slip || 0))));
-  const openIssues = data.issues.filter(i => i.first <= at && (i.resolvedIn === null || i.resolvedIn > at));
   const rise = data.issues.filter(i => i.first === at);
   const track = id ? E.trackOf(data, revisions, id) : null;
   const move = n => { setPlaying(false); setAt(Math.max(0, Math.min(last, n))); };
@@ -65,7 +64,7 @@ export function Replay({ revisions, setPicked, picked }) {
         <button type="button" className="icon-button" aria-label={t('Next revision')} disabled={at === last} onClick={() => move(at + 1)}><Icon name={dir() === 'rtl' ? 'back' : 'next'} /></button>
         <input type="range" min="0" max={last} step="1" value={at} aria-label={t('Revision')} aria-valuetext={f.name} onChange={e => move(Number(e.target.value))} />
         <Field2 pace={pace} setPace={setPace} /></div>
-      <Facts items={[[t('Data date'), day(f.dataDate) || t('Not stated')], [t('Finish moved'), f.finish === null || frames[0].finish === null ? t('Not stated') : f.finish === frames[0].finish ? t('No change') : moved(f.finish - frames[0].finish), at ? t('since {name}', { name: frames[0].name }) : ''], [t('Finished'), t('{n} of {total}', { n: f.done, total: f.total })], [t('Open findings'), openIssues.length, t('{n} new here', { n: rise.length })]]} />
+      <Facts items={[[t('Data date'), day(f.dataDate) || t('Not stated')], [t('Finish moved'), f.finish === null || frames[0].finish === null ? t('Not stated') : f.finish === frames[0].finish ? t('No change') : moved(f.finish - frames[0].finish), at ? t('since {name}', { name: frames[0].name }) : ''], [t('Finished'), t('{n} of {total}', { n: f.done, total: f.total })], [t('Open findings'), f.findings, t('{n} new here', { n: rise.length })]]} />
       <div className="trends">
         <Trend title={t('Forecast finish')} values={frames.map(x => x.finish)} names={names} at={at} onPick={move} format={day} />
         <Trend title={t('Health score')} values={frames.map(x => x.health)} names={names} at={at} onPick={move} />

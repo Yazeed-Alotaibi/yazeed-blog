@@ -434,7 +434,14 @@ function summary(report) {
   const weight = { critical: 3, major: 2, minor: 1 };
   const failed = report.checks.filter(c => c.status === 'fail').sort((a, b) => weight[b.severity] - weight[a.severity] || b.weight - a.weight);
   const missing = report.checks.filter(c => c.status === 'unavailable').length;
-  return { failed, top: failed.slice(0, 3), missing };
+  return { failed, top: failed.slice(0, 4), missing };
 }
 
-module.exports = { RULES, DEFAULTS, SPAN, inspect, score, summary, endPoint };
+/* Which checks earn points. The DCMA set keeps the points of that assessment
+   and still runs the others, which then count for nothing. */
+const PROFILES = {
+  all: {},
+  dcma: Object.fromEntries(RULES.filter(r => r.limit !== null && !r.source.startsWith('DCMA')).map(r => [r.key, 0]))
+};
+
+module.exports = { RULES, DEFAULTS, PROFILES, SPAN, inspect, score, summary, endPoint };

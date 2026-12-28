@@ -39,6 +39,9 @@ export function activitySheet(name, schedule, rows, report) {
       round(a.duration), round(a.totalFloat), iso(a.start), iso(a.finish), iso(a.baseFinish), iso(report.dataDate), found.map(f => rule(f.check).name).join(isArabic() ? '؛ ' : '; ')])] };
 }
 
+/* The table alone, for programs that take CSV. */
+export const activityCsv = (...of) => E.review.csv(activitySheet(...of).rows.slice(2).map(row => row.map(cell => cell?.v ?? cell)));
+
 /* The engine lays this sheet out in English. The cells keep their places, so
    Arabic replaces them one by one. */
 export function changesSheet(value, base, current) {

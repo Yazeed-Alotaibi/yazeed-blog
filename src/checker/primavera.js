@@ -49,6 +49,21 @@ function tables(text) {
   return found;
 }
 
+/* A calendar can stand on another one. It takes over the days off of that
+   calendar, except for the days it sets itself. */
+function inherit(calendars) {
+  const settled = new Set();
+  const settle = (calendar, below) => {
+    if (settled.has(calendar) || below.has(calendar)) return;
+    below.add(calendar);
+    const base = calendars.get(calendar.base);
+    if (base) { settle(base, below); calendar.exceptions = new Map([...base.exceptions, ...calendar.exceptions]); }
+    settled.add(calendar);
+  };
+  for (const calendar of calendars.values()) settle(calendar, new Set());
+  return calendars;
+}
+
 /* clndr_data is nested "(0||1(s|08:00|f|16:00)())" text. Only two parts matter
    here: which weekdays carry hours, and the exception days with or without. */
 function xerCalendar(row) {
@@ -67,10 +82,10 @@ function xerCalendar(row) {
     /* Exception days count from 30 December 1899, as spreadsheets do. */
     marks.forEach((m, i) => exceptions.set(Number(m[1]) - 25569, /s\|\d/.test(part.slice(m.index, marks[i + 1]?.index))));
   }
-  return makeCalendar({
+  return { ...makeCalendar({
     id: row.clndr_id, name: row.clndr_name, hours: number(row.day_hr_cnt) || 8, exceptions,
     ...(week.some(Boolean) ? { week: Array.from({ length: 7 }, (_, i) => !!week[i]) } : {})
-  });
+  }), base: row.base_clndr_id || '' };
 }
 
 function readXer(text) {
@@ -78,7 +93,7 @@ function readXer(text) {
   const rows = name => found.get(name)?.rows || [];
   if (!rows('PROJECT').length) fail('No project was found in this .xer file.');
   if (!rows('TASK').length) fail('This .xer file has a project but no activities.');
-  const calendars = new Map(rows('CALENDAR').map(row => [row.clndr_id, xerCalendar(row)]));
+  const calendars = inherit(new Map(rows('CALENDAR').map(row => [row.clndr_id, xerCalendar(row)])));
   const wbs = new Map(rows('PROJWBS').map(row => [row.wbs_id, row]));
   const trail = id => {
     const names = [];
@@ -173,13 +188,13 @@ function xmlCalendar(node) {
     const date = parseIsoDay(value(day, 'Date'));
     if (date !== null) exceptions.set(date, works(day));
   }
-  return makeCalendar({ id: value(node, 'ObjectId'), name: value(node, 'Name'), hours: number(value(node, 'HoursPerDay')) || 8, exceptions, ...(week.some(Boolean) ? { week } : {}) });
+  return { ...makeCalendar({ id: value(node, 'ObjectId'), name: value(node, 'Name'), hours: number(value(node, 'HoursPerDay')) || 8, exceptions, ...(week.some(Boolean) ? { week } : {}) }), base: value(node, 'BaseCalendarObjectId') || '' };
 }
 
 function readP6Xml(root) {
   const shared = new Map(all(root, 'Calendar').map(node => [value(node, 'ObjectId'), xmlCalendar(node)]));
   const one = (node, baseline) => {
-    const calendars = new Map([...shared, ...all(node, 'Calendar').map(c => [value(c, 'ObjectId'), xmlCalendar(c)])]);
+    const calendars = inherit(new Map([...shared, ...all(node, 'Calendar').map(c => [value(c, 'ObjectId'), xmlCalendar(c)])]));
     const wbs = new Map(all(node, 'WBS').map(w => [value(w, 'ObjectId'), { name: value(w, 'Name') || value(w, 'Code'), parent: value(w, 'ParentObjectId') }]));
     const trail = id => {
       const names = [];

@@ -43,8 +43,9 @@ function run() {
   /* Search the authored source. React's own bundle names some of these APIs. */
   const reach = /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeer|localStorage|sessionStorage|indexedDB|document\.cookie|importScripts|dangerouslySetInnerHTML|innerHTML|\beval\s*\(|new Function|gtag|dataLayer/;
   own.forEach(file => H.check(file + ' cannot send, store or inject', !reach.test(read(file)), String(reach.exec(read(file)))));
-  const loads = [...html.split('<script id="engine">')[0].matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]).filter(url => !url.startsWith('https://yazeed.blog/'));
-  H.deep('the page head loads nothing from another site', loads, []);
+  /* A link in the text is followed only when someone chooses it. */
+  const loads = [...html.split('<script id="engine">')[0].matchAll(/<(?!a\s)\w+\s[^>]*?(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]).filter(url => !url.startsWith('https://yazeed.blog/'));
+  H.deep('the page loads nothing from another site', loads, []);
   H.check('page views leave out anything after the address', html.includes("page_location: 'https://yazeed.blog/" + FILE + "'"));
 
   H.suite('Shipped engine');

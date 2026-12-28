@@ -98,7 +98,13 @@ const REASONS = new Map([
   ['There are no activities to calculate.', 'لا توجد أنشطة لحسابها.'],
   ['The network has a loop, so no order of work exists.', 'تحتوي الشبكة على حلقة، ولذلك لا يوجد تسلسل للأعمال.'],
   ['This file does not mark milestones, so rows with no duration were read as milestones.', 'لا يحدد هذا الملف المعالم الرئيسية، ولذلك عُدّت الصفوف التي ليس لها مدة معالم رئيسية.'],
-  ['No unfinished work is left on the critical path.', 'لا توجد أعمال غير مكتملة على المسار الحرج.']
+  ['No unfinished work is left on the critical path.', 'لا توجد أعمال غير مكتملة على المسار الحرج.'],
+  ['A duration or lag is too long to calculate with.', 'توجد مدة أو فترة تأخير أطول من أن تُحسب.'],
+  ['The dates run too far into the future to calculate with.', 'تمتد التواريخ إلى مستقبل أبعد من أن يُحسب.'],
+  ['Needs actual finish dates.', 'يتطلب تواريخ الانتهاء الفعلية.'],
+  ['Nothing has started yet.', 'لم يبدأ أي عمل بعد.'],
+  ['No links lead into unfinished work.', 'لا توجد روابط إلى أعمال غير مكتملة.'],
+  ['No unfinished work is left to check.', 'لم تبقَ أعمال غير مكتملة لفحصها.']
 ]);
 const reason = (text, lang) => lang === 'ar' ? REASONS.get(text) || text : text;
 
@@ -488,5 +494,5 @@ function groupEvidence(findings, schedule, report, lang) {
 
 module.exports = {
   RULE_TEXT, SEVERITIES, STATUS_TEXT, DECISION_TEXT, VERDICTS, CATEGORIES, HEADINGS, TABLE, FACTS, PLACEHOLDERS, PHRASES, PER_SCHEDULE,
-  LRM, SHOWN, mark, arNumber, arDays, dayText, reason, evidence, observation, groupObservation, groupEvidence
+  LRM, SHOWN, LINK_AR, CONSTRAINT_AR, mark, arNumber, arDays, dayText, reason, evidence, observation, groupObservation, groupEvidence
 };

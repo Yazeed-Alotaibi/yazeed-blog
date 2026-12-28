@@ -281,6 +281,8 @@ function toDays(value, hoursPerDay, headerUnit) {
   let source = text(value).toLowerCase().replace(/[\u2212\u2013]/g, '-').replace(/\?$/, '').trim();
   if (!source || source === 'na' || source === 'n/a') return null;
   if (/^-?\d{1,3}(?:,\d{3})+(?!\d)/.test(source)) source = source.replace(/,/g, '');
+  /* 1.250,5 can only be one thousand, written with a decimal comma. */
+  else if (/^-?\d{1,3}(?:\.\d{3})+,\d/.test(source)) source = source.replace(/\./g, '').replace(',', '.');
   else source = source.replace(',', '.');
   const hit = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-z]*)\.?$/.exec(source);
   if (!hit) return NaN;
@@ -361,7 +363,7 @@ function toDay(value, order, date1904) {
    as a percentage or in unknown units comes back as null, never as zero. */
 function parseLink(token, ids, hoursPerDay) {
   const source = text(token);
-  if (ids.has(source)) return { id: source, type: 'FS', lag: 0 };
+  if (ids.has(source)) return { id: source, type: 'FS', lag: 0, bare: true };
   let m = /^(.+?)\s*:?\s*(FS|SS|FF|SF)\s*([+-]?\s*\d.*)?$/i.exec(source);
   if (m && ids.has(m[1])) {
     const lag = m[3] ? toDays(m[3].replace(/\s+/g, ''), hoursPerDay) : 0;
@@ -375,7 +377,8 @@ function parseLink(token, ids, hoursPerDay) {
   m = /^(.+?)\s*:/.exec(source);
   return m && ids.has(m[1]) ? { id: m[1], type: 'FS', lag: 0 } : null;
 }
-const linkTokens = value => text(value).split(/[,;\n]/).map(text).filter(Boolean);
+/* Split before tidying the spaces, which would join one line to the next. */
+const linkTokens = value => String(value ?? '').split(/[,;\r\n]/).map(text).filter(Boolean);
 
 const CONSTRAINT_NAMES = [
   [/^(?:none|as soon as possible|asap)$/, 'asap'], [/^(?:as late as possible|alap)$/, 'alap'],
@@ -491,6 +494,7 @@ function fromTable(table, columns, settings = {}) {
 
   const links = [];
   const seen = new Set();
+  const paired = new Set();
   const join = (key, forward) => lines.forEach((line, i) => {
     for (const token of linkTokens(line.cell(key))) {
       const hit = parseLink(token, byId, options.hoursPerDay);
@@ -501,7 +505,10 @@ function fromTable(table, columns, settings = {}) {
       const mark = `${link.from}>${link.to}:${link.type}:${link.lag}`;
       /* The same link listed from both ends is one link. Twice from one end is a duplicate. */
       if (forward && seen.has(mark)) continue;
-      if (!forward) seen.add(mark);
+      /* P6 lists successors by ID alone and gives the type on the other side. */
+      const pair = `${link.from}>${link.to}`;
+      if (forward && hit.bare && paired.has(pair)) continue;
+      if (!forward) { seen.add(mark); paired.add(pair); }
       links.push(link);
     }
   });

@@ -494,7 +494,12 @@ function registerSheet(comments, meta = {}, lang = 'en', S = {}, options = {}) {
    The byte order mark is what makes Excel read the Arabic as UTF-8. */
 function registerCsv(comments, meta = {}, lang = 'en', options = {}) {
   const { head, rows } = registerRows(comments, meta, lang, options);
-  return '\ufeff' + [head, ...rows].map(cells => cells.map(v => `"${v.replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n';
+  return csv([head, ...rows]);
+}
+/* Numbers stay numbers, minus sign and all. Only text can hide a formula. */
+function csv(rows) {
+  const cell = v => typeof v === 'number' ? String(v) : `"${safe(v).replace(/"/g, '""')}"`;
+  return '\ufeff' + rows.map(cells => cells.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
 /* ── the saved review ────────────────────────────────────────────── */
@@ -595,5 +600,5 @@ function load(text) {
 }
 
 module.exports = {
-  CODES, STATUSES, DECISIONS, KINDS, generate, groupingOf, update, bulk, carry, report, registerSheet, registerCsv, save, load
+  CODES, STATUSES, DECISIONS, KINDS, generate, groupingOf, update, bulk, carry, report, registerSheet, registerCsv, csv, save, load
 };

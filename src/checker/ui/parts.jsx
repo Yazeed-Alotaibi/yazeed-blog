@@ -22,7 +22,8 @@ export const percent = n => (n > 0 && n < 1 ? n.toFixed(1) : Math.round(n * 10) 
    no Arabic stays English and says so. */
 export function Said({ text }) {
   if (Array.isArray(text)) return t(...text);
-  if (text.at) return <><bdi>{text.at}</bdi>: <Said text={text.text} /></>;
+  /* Every string has an at() method, so ask for the kind of value. */
+  if (typeof text === 'object') return <><bdi>{text.at}</bdi>: <Said text={text.text} /></>;
   return heard(text) ?? <span lang="en" dir="ltr">{text}</span>;
 }
 

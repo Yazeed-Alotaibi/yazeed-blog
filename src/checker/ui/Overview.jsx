@@ -76,6 +76,7 @@ export function Overview({ revision, go, settings, chooseBaseline, baseline, rev
   const ranked = checks.filter(c => c.found > 0 && c.limit !== null).sort((a, b) => b.found - a.found);
   const most = Math.max(1, ...ranked.map(c => c.found));
   const slip = facts.variance;
+  const straight = schedule.links.length ? schedule.links.filter(l => l.type === 'FS').length / schedule.links.length * 100 : null;
   return (
     <div className="bento">
       <Panel id="score" title={t('Schedule health')} className="score" actions={<button type="button" className="link" onClick={() => go('checks')}>{t('How it is worked out')}</button>}>
@@ -89,7 +90,7 @@ export function Overview({ revision, go, settings, chooseBaseline, baseline, rev
             <p>{c.of === 'schedule' ? c.value ? t('Result: {value}.', { value: heard(c.value) }) + ' ' : '' : t('{n} of {total} {of}.', { n: c.found.toLocaleString('en'), total: c.base.toLocaleString('en'), of: c.say.of }) + ' '}{c.say.impact}</p>
             {c.found > 0 && <button type="button" className="link" onClick={() => go('activities', { check: c.key })}>{c.of === 'schedule' ? t('Show the activity') : t('Show {n}', { n: plural(c.found, 'finding') })}</button>}</li>))}</ol>
           : <p>{t('No check went over its limit.')} {missing > 0 && t('{n} could not run, so this is not a full result.', { n: plural(missing, 'check') })}</p>}
-        {failed.length > 3 && <button type="button" className="link" onClick={() => go('checks')}>{t('{n} over the limit', { n: plural(failed.length - 3, 'more check') })}</button>}
+        {failed.length > top.length && <button type="button" className="link" onClick={() => go('checks')}>{t('{n} over the limit', { n: plural(failed.length - top.length, 'more check') })}</button>}
       </Panel>
       <Panel id="project" title={t('Project')} className="project">
         <Facts items={[
@@ -97,7 +98,7 @@ export function Overview({ revision, go, settings, chooseBaseline, baseline, rev
           [t('Baseline finish'), day(facts.baseline) || t('Not in this file'), slip === null ? '' : slip > 0 ? t('{n} late', { n: plural(slip, 'day') }) : slip < 0 ? t('{n} early', { n: plural(-slip, 'day') }) : t('on the baseline')],
           facts.mustFinish !== null && [t('Must finish by'), day(facts.mustFinish)],
           [t('Activities'), facts.total.toLocaleString('en'), t('{done} finished, {active} in progress', { done: facts.done, active: facts.active })], [t('Unfinished'), facts.open.toLocaleString('en')],
-          [t('Critical'), facts.critical === null ? t('Not stated') : facts.critical.toLocaleString('en'), t('float of 0 or less')], [t('Links'), facts.links.toLocaleString('en')]
+          [t('Critical'), facts.critical === null ? t('Not stated') : facts.critical.toLocaleString('en'), t('float of 0 or less')], [t('Links'), facts.links.toLocaleString('en'), straight === null ? '' : t('{share} finish-to-start', { share: percent(straight) })]
         ]} />
         {!schedule.has.baseline && revisions.length > 1 && <div className="field"><label htmlFor="baseline">{t('Take baseline dates from')}</label><select id="baseline" value={baseline ?? ''} onChange={e => chooseBaseline(e.target.value ? Number(e.target.value) : null)}><option value="">{t('No baseline')}</option>{revisions.filter(r => r !== revision).map(r => <option key={r.key} value={r.key}>{r.name}</option>)}</select></div>}
       </Panel>
