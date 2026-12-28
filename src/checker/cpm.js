@@ -113,10 +113,11 @@ function calculate(schedule, options = {}) {
   const dataDate = schedule.project.dataDate ?? (first === Infinity ? 20000 : first);
   const useConstraints = options.constraints !== false;
   /* The clock grows its working-day table from day zero on every lookup. */
-  if (invalidDay(dataDate) || activities.some(a =>
-    invalidDay(a.actualStart) || invalidDay(a.actualFinish) ||
-    (a.status === 'done' && (invalidDay(a.start) || invalidDay(a.finish))) ||
-    (useConstraints && a.constraints.some(c => invalidDay(c.date))))) return dateError();
+  const used = [dataDate, ...activities.flatMap(a => [a.actualStart, a.actualFinish,
+    ...(a.status === 'done' ? [a.start, a.finish] : []),
+    ...(useConstraints ? a.constraints.map(c => c.date) : [])])];
+  if (used.some(day => day !== null && day < 0)) return { ok: false, reason: 'Some dates are before 1970, too early to calculate with.' };
+  if (used.some(invalidDay)) return dateError();
   const n = activities.length;
   const work = activities.map(a => {
     const left = a.status === 'done' || a.type === 'start' || a.type === 'finish' ? 0 : a.remaining ?? a.duration ?? 0;
@@ -214,13 +215,13 @@ function calculate(schedule, options = {}) {
         if (a.status !== 'open') continue;
         if (work[i] || a.type === 'start') point = inShift(time, point);
         startLimit = Math.min(startLimit, point);
-        if (work[i]) point = time.add(point, work[i], false);
+        if (work[i]) point = time.add(point, work[i], true);
       }
       limit = Math.min(limit, point);
     }
     if (useConstraints && a.status !== 'done') {
       const latest = c => work[i] || a.type === 'start' ? inShift(time, c.date) : c.date;
-      const byStart = c => work[i] ? time.add(latest(c), work[i], false) : latest(c);
+      const byStart = c => work[i] ? time.add(latest(c), work[i], true) : latest(c);
       for (const c of a.constraints) {
         if (c.date === null) continue;
         if (c.type === 'fnlt' || c.type === 'fo' || c.type === 'mf') limit = Math.min(limit, c.date + 1);

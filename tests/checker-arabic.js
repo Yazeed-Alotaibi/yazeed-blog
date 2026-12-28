@@ -106,6 +106,20 @@ function run() {
   H.deep('names from the file are not touched', sides.filter(([kind, side, said]) => own.has(kind) && side !== said).slice(0, 5), []);
   H.deep('no number is lost in a changed value', sides.filter(([, side, said]) => (side.match(/\d+/g) || []).join() !== (said.match(/\d+/g) || []).join()).slice(0, 5), []);
 
+  H.suite('CPLI with circular links');
+  const M = require('../src/checker/model.js');
+  const monday = M.parseIsoDay('2026-01-05');
+  const loop = M.makeSchedule({
+    format: 'table', project: { dataDate: monday }, calendars: new Map([['c', M.makeCalendar({ id: 'c' })]]),
+    activities: ['A', 'B'].map(id => M.makeActivity({ id, name: id, calendar: 'c', duration: 5, remaining: 5, finish: monday + 11, totalFloat: -5 })),
+    links: [{ from: 0, to: 1, type: 'FS', lag: 0 }, { from: 1, to: 0, type: 'FS', lag: 0 }]
+  });
+  const judged = E.inspect(loop, {});
+  const cpli = judged.findings.find(f => f.check === 'cpli');
+  H.check('the finding exists', !!cpli);
+  H.check('its comment is in Arabic', !!cpli && ARABIC.test(T.observation(cpli, loop, judged, 'ar')) && !/working days/.test(T.observation(cpli, loop, judged, 'ar') + T.evidence(cpli, loop, judged, 'ar')), cpli && T.observation(cpli, loop, judged, 'ar'));
+  H.eq('the early-date reason has Arabic', ARABIC.test(hear('Some dates are before 1970, too early to calculate with.') || ''), true);
+
   H.suite('Changes workbook');
   const pair = E.demo.DEMOS[0].revisions.slice(0, 2).map(r => r.build());
   const heads = E.changeSheet(E.compare(...pair), { base: 'B', current: 'C' }, {}).rows.find(row => row[0] === 'Activity ID');

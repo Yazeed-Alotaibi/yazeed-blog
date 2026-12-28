@@ -9,6 +9,7 @@ const SAMPLE = require('../src/checker/sample.js');
 const XLSX = require('../src/site/scripts/xlsx.js');
 const T = require('../src/checker/review-text.js');
 const R = require('../src/checker/review.js');
+const G = require('../src/checker/group.js');
 
 const TITLE = 'Schedule checker: contractor review';
 const ARABIC = /[\u0621-\u064a]/;
@@ -314,8 +315,63 @@ function carrying() {
   refuses('the two groupings cannot be mixed', () => R.carry(previous, R.generate(two.schedule, two.report, META, { group: 'check' }), day2), /same way/);
   const groups = R.generate(one.schedule, one.report, META, { group: 'check' });
   H.eq('one comment for each check carries too', R.carry(groups, R.generate(two.schedule, two.report, META, { group: 'check' }), day2).length, 2);
+  /* Reviews saved before the UID change keyed Microsoft Project comments by row
+     ID, which is what the other formats still do. */
+  const msp = (rows, format = 'mspdi') => {
+    const x = network(rows.map(([id, uid, name]) => ({ id, uid, name })));
+    x.schedule.format = format;
+    return x;
+  };
+  const rows = [['1', '101', 'Dig'], ['2', '102', 'Pour'], ['3', '103', 'Cure']];
+  const write = x => R.generate(x.schedule, x.report, META);
+  const saved = write(msp(rows, 'table')).map(c => ({ ...c, decision: 'accepted', owner: 'Planner' }));
+  const reopened = R.carry(saved, write(msp(rows)), day2);
+  H.deep('row-ID keys match, and none is doubled', [reopened.length, reopened.filter(c => c.gone).length, reopened.filter(c => c.owner).length], [saved.length, 0, saved.length]);
+  H.check('the matched comment takes the UID key', reopened.every(c => c.key.includes('uid:')));
+  const shifted = [['1', '104', 'New work'], ['2', '101', 'Dig'], ['3', '102', 'Pour'], ['4', '103', 'Cure']];
+  const moved = R.carry(saved, write(msp(shifted)), day2);
+  H.check('after rows move a comment follows its activity', moved.filter(c => c.owner).every(c => !c.gone && c.activityName === saved.find(s => s.ref === c.ref).activityName)
+    && moved.filter(c => c.activityName === 'New work').every(c => !c.owner));
+
+  /* One comment for a whole float check, then no float to read. */
+  const floats = value => network([{ id: 'A', name: 'Dig', totalFloat: value }, { id: 'B', name: 'Pour', totalFloat: 5 }]);
+  const low = floats(-2);
+  const blank = floats(null);
+  const whole = x => R.generate(x.schedule, x.report, META, { group: 'check' });
+  const lost = R.carry(whole(low), whole(blank), day2, { report: blank.report }).find(c => c.check === 'negative');
+  H.check('a grouped float comment with blank float was not checked', lost.unchecked && !lost.gone);
+  const clear = floats(3);
+  H.check('with every float present it is not found', R.carry(whole(low), whole(clear), day2, { report: clear.report }).find(c => c.check === 'negative').gone);
+
   H.deep('nothing before', R.carry([], fresh, day2), fresh);
   H.check('nothing after', R.carry(previous, [], day2).every(c => c.gone));
+}
+
+/* Which opened files are updates of one project, and so share one review. */
+function grouping() {
+  H.suite('project groups');
+  const file = (name, tasks, project = {}) => ({ file: name, project: { id: '', name: '', ...project }, activities: tasks.map(([id, task]) => ({ id, name: task })) });
+  const tasks = (from, to) => [...Array(to - from)].map((_, i) => [`A${from + i}`, `Task ${from + i}`]);
+  const keys = (...files) => files.reduce((done, f) => { const next = G.assign(done.groups, f); return { groups: next.groups, keys: [...done.keys, next.key] }; }, { groups: [], keys: [] }).keys;
+
+  H.deep('updates with no project name share a group', keys(file('u1.xlsx', tasks(0, 10)), file('u2.xlsx', tasks(2, 12))), [1, 1]);
+  H.deep('unrelated one-activity files stay apart', keys(file('alpha.csv', [['A', 'Alpha']]), file('beta.csv', [['A', 'Beta']])), [1, 2]);
+  H.deep('the same small file opened again matches', keys(file('alpha.csv', [['A', 'Alpha']]), file('alpha.csv', [['A', 'Alpha']])), [1, 1]);
+  H.deep('two shared activities are not enough', keys(file('a', tasks(0, 2)), file('b', tasks(0, 2))), [1, 2]);
+  H.deep('nor is less than half of the smaller', keys(file('a', tasks(0, 10)), file('b', tasks(7, 17))), [1, 2]);
+  H.deep('the same ID with another name is another activity', keys(file('a', tasks(0, 5)), file('b', tasks(0, 5).map(([id]) => [id, `Other ${id}`]))), [1, 2]);
+  H.deep('a stated name matches', keys(file('a', tasks(0, 3), { name: 'Tower' }), file('b', tasks(5, 8), { name: 'Tower' })), [1, 1]);
+  H.deep('a stated ID matches', keys(file('a', tasks(0, 3), { id: 'T1', name: 'Update 1' }), file('b', tasks(5, 8), { id: 'T1', name: 'Update 2' })), [1, 1]);
+  H.deep('a new name each update still matches by activities', keys(file('a', tasks(0, 8), { name: 'Tower U1' }), file('b', tasks(0, 9), { name: 'Tower U2' })), [1, 1]);
+  H.deep('an update may match any earlier one', keys(file('a', tasks(0, 8)), file('b', tasks(4, 12)), file('c', tasks(8, 16))), [1, 1, 1]);
+  const before = G.assign([], file('a', tasks(0, 5)));
+  const kept = JSON.stringify(before.groups[0].files.map(f => [...f.tasks]));
+  G.assign(before.groups, file('b', tasks(0, 6)));
+  H.eq('assigning leaves the earlier groups alone', JSON.stringify(before.groups[0].files.map(f => [...f.tasks])), kept);
+  const checked = (findings, dataDate = 1) => ({ dataDate, findings });
+  const late = { check: 'negative', i: 0, evidence: 'Total float -2' };
+  H.eq('a reopened file gets the same stamp', G.stamp(checked([late])), G.stamp(checked([{ ...late }])));
+  H.check('other findings or another data date do not', G.stamp(checked([late])) !== G.stamp(checked([])) && G.stamp(checked([late])) !== G.stamp(checked([late], 2)));
 }
 
 function reporting() {
@@ -496,6 +552,7 @@ function run() {
   making();
   editing();
   carrying();
+  grouping();
   reporting();
   files();
   saving();

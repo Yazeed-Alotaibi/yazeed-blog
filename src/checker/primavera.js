@@ -142,6 +142,7 @@ function readXer(text) {
         actualStart, actualFinish,
         constraints: [[row.cstr_type, row.cstr_date], [row.cstr_type2, row.cstr_date2]]
           .filter(([type]) => CONSTRAINT[type]).map(([type, date]) => ({ type: CONSTRAINT[type], date: parseIsoDay(date) })),
+        unreadConstraint: [row.cstr_type, row.cstr_type2].some(type => type && !CONSTRAINT[type]) || null,
         calendar: row.clndr_id, resources: loaded ? loads.get(row.task_id)?.count || 0 : null, cost: loaded ? loads.get(row.task_id)?.cost || 0 : null,
         longest: row.driving_path_flag ? row.driving_path_flag === 'Y' : null
       });
@@ -235,6 +236,7 @@ function readP6Xml(root) {
         actualStart: date('ActualStartDate'), actualFinish: date('ActualFinishDate'),
         constraints: [['PrimaryConstraintType', 'PrimaryConstraintDate'], ['SecondaryConstraintType', 'SecondaryConstraintDate']]
           .filter(([type]) => CONSTRAINT[value(a, type)]).map(([type, when]) => ({ type: CONSTRAINT[value(a, type)], date: date(when) })),
+        unreadConstraint: ['PrimaryConstraintType', 'SecondaryConstraintType'].some(type => value(a, type) && !CONSTRAINT[value(a, type)]) || null,
         calendar, resources: loads.size ? loads.get(value(a, 'ObjectId'))?.count || 0 : null, cost: loads.size ? loads.get(value(a, 'ObjectId'))?.cost || 0 : null
       });
     });

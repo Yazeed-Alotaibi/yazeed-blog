@@ -40,15 +40,15 @@ const STORY = {
     { date: '2025-10-15', finish: '2026-08-12', variance: 14, worst: 0, score: 87, other: 'high longLags missed' }
   ],
   road: [
-    { date: '2025-01-05', finish: '2026-05-12', variance: null, worst: 0, score: 94, other: 'high' },
+    { date: '2025-01-05', finish: '2026-05-12', variance: null, worst: 0, score: 95, other: 'high' },
     { date: '2025-10-01', finish: '2026-05-06', variance: -6, worst: -11, score: 74, other: 'high missed' }
   ],
   mine: [
-    { date: '2025-06-01', finish: '2026-12-31', variance: null, worst: 0, score: 94, other: 'high' },
+    { date: '2025-06-01', finish: '2026-12-31', variance: null, worst: 0, score: 95, other: 'high' },
     { date: '2026-03-01', finish: '2027-02-15', variance: 46, worst: -32, score: 71, other: 'cpli high missed' }
   ],
   airport: [
-    { date: '2025-02-02', finish: '2026-12-20', variance: null, worst: 0, score: 94, other: 'high' },
+    { date: '2025-02-02', finish: '2026-12-20', variance: null, worst: 0, score: 95, other: 'high' },
     { date: '2026-02-01', finish: '2027-01-20', variance: 31, worst: -15, score: 70, other: 'bei high missed' }
   ]
 };
@@ -101,7 +101,7 @@ function checkRevision(demo, k, revision, schedule, report) {
   for (const key of ['links', 'constraints', 'type', 'duration', 'remaining', 'totalFloat', 'freeFloat', 'dates', 'percent', 'resources', 'wbs', 'id']) {
     H.eq(`${label}: has.${key}`, schedule.has[key], true);
   }
-  H.eq(`${label}: has.actuals`, schedule.has.actuals, k > 0);
+  H.eq(`${label}: has.actuals`, schedule.has.actuals, true);
   H.eq(`${label}: has.baseline`, schedule.has.baseline, k > 0);
 
   /* The planted problems, exactly. */

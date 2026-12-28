@@ -5,7 +5,7 @@
    professional. */
 'use strict';
 
-const { HARD, CONSTRAINTS, isMilestone, label, formatDay, formatNumber, days } = require('./model.js');
+const { HARD, CONSTRAINTS, isMilestone, clock, label, formatDay, formatNumber, days } = require('./model.js');
 const { graph, loops, calculate, pathTest } = require('./cpm.js');
 const { RULES, endPoint } = require('./checks.js');
 
@@ -357,9 +357,9 @@ const FORMS = {
     const pct = n => `${formatNumber(n)}%`;
     if (a.actualStart !== null && a.actualFinish !== null && a.actualFinish < a.actualStart) wrong.push([`Actual finish ${formatDay(a.actualFinish)} is before actual start ${formatDay(a.actualStart)}`, `النهاية الفعلية ${arDay(a.actualFinish)} تسبق البداية الفعلية ${arDay(a.actualStart)}`]);
     if (a.actualFinish !== null && a.remaining > 0) wrong.push([`Finished, with ${days(a.remaining)} remaining`, `منتهٍ مع مدة متبقية قدرها ${arDays(a.remaining)}`]);
-    if (has.actuals && a.percent === 100 && a.actualFinish === null) wrong.push(['100% complete without an actual finish', 'نسبة الإنجاز 100% دون تاريخ نهاية فعلية']);
+    if (has.actuals && has.actualFinish !== false && a.percent === 100 && a.actualFinish === null) wrong.push(['100% complete without an actual finish', 'نسبة الإنجاز 100% دون تاريخ نهاية فعلية']);
     if (a.actualFinish !== null && a.percent !== null && a.percent < 100) wrong.push([`Finished, but ${pct(a.percent)} complete`, `منتهٍ ونسبة إنجازه ${pct(a.percent)}`]);
-    if (has.actuals && a.percent > 0 && a.actualStart === null && !isMilestone(a)) wrong.push([`${pct(a.percent)} complete without an actual start`, `نسبة الإنجاز ${pct(a.percent)} دون تاريخ بداية فعلية`]);
+    if (has.actuals && has.actualStart !== false && a.percent > 0 && a.actualStart === null && !isMilestone(a)) wrong.push([`${pct(a.percent)} complete without an actual start`, `نسبة الإنجاز ${pct(a.percent)} دون تاريخ بداية فعلية`]);
     if (!wrong.length) return null;
     return form(wrong.map(w => w[0]).join('. '), wrong.map(w => w[1]).join('. '),
       `has progress that does not add up: ${wrong.map(w => lower(w[0])).join('; ')}`, `بيانات تقدمه غير متسقة: ${wrong.map(w => w[1]).join('؛ ')}`);
@@ -414,8 +414,11 @@ const FORMS = {
   },
   cpli: (c, a) => {
     const cpm = c.cpm();
-    if (!cpm.ok || a.finish === null || a.totalFloat === null || c.dataDate === null) return null;
-    const left = cpm.clockOf(a).between(c.dataDate, a.finish + 1);
+    if (a.finish === null || a.totalFloat === null || c.dataDate === null) return null;
+    /* Circular links stop the calculation, not this index: count on the calendar, as the check does. */
+    const calendar = c.schedule.calendars.get(a.calendar) || c.schedule.calendars.values().next().value;
+    if (!cpm.ok && !calendar) return null;
+    const left = (cpm.ok ? cpm.clockOf(a) : clock(calendar)).between(c.dataDate, a.finish + 1);
     const value = c.value('cpli');
     return {
       en: `${formatNumber(left)} working days left with float of ${days(a.totalFloat)}`,

@@ -482,9 +482,11 @@ function fromTable(table, columns, settings = {}) {
       trail.push(name);
     } else if (!Number.isNaN(level)) trail.length = Math.min(trail.length, Math.max(0, level - 1));
     const constraints = [];
+    let unreadConstraint = null;
     const shown = text(line.cell('constraint'));
     if (shown) {
       const kind = lookup(CONSTRAINT_NAMES, shown.toLowerCase().replace(/[-_]/g, ' '));
+      unreadConstraint = kind === undefined;
       if (kind === undefined) unread.constraint.add(shown);
       else if (kind !== 'asap') constraints.push({ type: kind, date: day(line, 'constraintDate') });
     }
@@ -497,7 +499,7 @@ function fromTable(table, columns, settings = {}) {
       status: done ? 'done' : active ? 'active' : 'open', duration, remaining, percent,
       totalFloat: amount(line, 'totalFloat'), freeFloat: amount(line, 'freeFloat'),
       start: day(line, 'start') ?? actualStart, finish: day(line, 'finish') ?? actualFinish, actualStart, actualFinish,
-      baseStart: day(line, 'baseStart'), baseFinish: day(line, 'baseFinish'), constraints, resources, calendar: 'table'
+      baseStart: day(line, 'baseStart'), baseFinish: day(line, 'baseFinish'), constraints, unreadConstraint, resources, calendar: 'table'
     });
   });
 
@@ -546,6 +548,8 @@ function fromTable(table, columns, settings = {}) {
   });
   schedule.has.links = has('id') && (has('predecessors') || has('successors'));
   schedule.has.constraints = has('constraint');
+  /* A mapped column is carried by the file even when every cell is blank. */
+  Object.assign(schedule.has, { actuals: has('actualStart') || has('actualFinish') || schedule.has.actuals, actualStart: has('actualStart'), actualFinish: has('actualFinish') });
   schedule.has.type = has('type') || has('milestone');
   return schedule;
 }

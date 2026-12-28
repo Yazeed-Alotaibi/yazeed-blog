@@ -82,6 +82,9 @@ const MISSING_FLOAT = Symbol('missing float');
 const identity = (schedule, a) => schedule.format === 'mspdi'
   ? (string(a.uid).trim() ? `uid:${string(a.uid).trim()}` : `name:${a.name}`)
   : a.id || a.name;
+/* Reviews saved before that keyed Microsoft Project comments by row ID. This
+   holds the key each new comment would have had then, and is never saved. */
+const ROW_KEY = new WeakMap();
 const LEVELS = new Set(['path', 'cpli', 'bei']);
 const isGroup = c => c.key === c.check + GROUPED && !c.activityId;
 /* 'activity', 'check', or null when nothing in the list tells. */
@@ -103,21 +106,24 @@ function generate(schedule, report, meta = {}, options = {}) {
   const keys = new Map();
   const events = [`Raised in ${revision ? `revision ${revision}` : 'this review'}`];
 
+  /* Two links of one type between the same pair, or two activities with one
+     ID, would share a key. The second becomes key#2. */
+  const unique = key => {
+    const base = clip(key, SHORT - 10);
+    const seen = (keys.get(base) || 0) + 1;
+    keys.set(base, seen);
+    return seen > 1 ? `${base}#${seen}` : base;
+  };
   const make = (check, key, activity, activities, sentence, proof) => {
     const rule = RULE.get(check);
     const number = (next.get(rule.group) || 0) + 1;
     next.set(rule.group, number);
-    /* Two links of one type between the same pair, or two activities with one
-       ID, would share a key. The second becomes key#2. */
-    const base = clip(key, SHORT - 10);
-    const seen = (keys.get(base) || 0) + 1;
-    keys.set(base, seen);
     const text = lang => {
       const words = T.RULE_TEXT.get(check)[lang];
       return { observation: clip(sentence(lang), LONG), evidence: clip(proof(lang), LONG), impact: words.impact, action: words.action };
     };
     return {
-      ref: refOf(rule.group, number), key: seen > 1 ? `${base}#${seen}` : base, check, category: rule.group, severity: rule.severity,
+      ref: refOf(rule.group, number), key: unique(key), check, category: rule.group, severity: rule.severity,
       activityId: activity ? clip(string(activity.id), SHORT) : '', activityName: activity ? clip(string(activity.name), SHORT) : '',
       wbs: activity ? clip(activity.wbs.join(' / '), SHORT) : '', activities, revision, first: revision,
       text: { en: text('en'), ar: text('ar') }, edited: false, edits: [], stale: false, gone: false, unchecked: false,
@@ -125,32 +131,45 @@ function generate(schedule, report, meta = {}, options = {}) {
     };
   };
 
+  /* The report counts gaps but does not name the activities. Keep their
+     identities on the fresh list for carry, even when it has no findings.
+     This transient index is never part of a saved comment. */
+  const withGaps = comments => {
+    if (!report.checks.some(c => FLOAT_CHECKS.has(c.key) && c.gap)) return comments;
+    const missing = new Set();
+    for (const a of schedule.activities) {
+      if (a.totalFloat === null && a.status !== 'done' && a.type !== 'summary' && a.type !== 'loe') {
+        missing.add(identity(schedule, a)).add(a.id || a.name);
+      }
+    }
+    Object.defineProperty(comments, MISSING_FLOAT, { value: missing });
+    return comments;
+  };
+
   if (group === 'check') {
     const sets = new Map();
     for (const f of findings) if (sets.has(f.check)) sets.get(f.check).push(f); else sets.set(f.check, [f]);
-    return [...sets].map(([check, list]) => make(check, check + GROUPED, null, [...new Set(list.map(f => f.i).filter(i => i !== null))],
-      lang => T.groupObservation(check, list, schedule, lang), lang => T.groupEvidence(list, schedule, report, lang)));
+    return withGaps([...sets].map(([check, list]) => make(check, check + GROUPED, null, [...new Set(list.map(f => f.i).filter(i => i !== null))],
+      lang => T.groupObservation(check, list, schedule, lang), lang => T.groupEvidence(list, schedule, report, lang))));
   }
   const comments = findings.map(f => {
     const activity = f.i === null ? null : schedule.activities[f.i];
     const link = schedule.links[f.link];
     const from = link && schedule.activities[link.from];
-    const key = [f.check, activity ? identity(schedule, activity) : '', ...(from ? [identity(schedule, from), link.type] : [])].join('|');
-    return make(f.check, key, activity, activity ? [activity.i] : [],
+    const keyBy = name => [f.check, activity ? name(activity) : '', ...(from ? [name(from), link.type] : [])].join('|');
+    return make(f.check, keyBy(a => identity(schedule, a)), activity, activity ? [activity.i] : [],
       lang => T.observation(f, schedule, report, lang), lang => T.evidence(f, schedule, report, lang));
   });
-  /* The report counts gaps but does not name the activities. Keep their
-     identities on the fresh list for carry, even when it has no findings.
-     This transient index is never part of a saved comment. */
-  if (!report.checks.some(c => FLOAT_CHECKS.has(c.key) && c.gap)) return comments;
-  const missing = new Set();
-  for (const a of schedule.activities) {
-    if (a.totalFloat === null && a.status !== 'done' && a.type !== 'summary' && a.type !== 'loe') {
-      missing.add(identity(schedule, a));
-    }
+  if (schedule.format === 'mspdi') {
+    keys.clear();
+    findings.forEach((f, k) => {
+      const link = schedule.links[f.link];
+      const from = link && schedule.activities[link.from];
+      const row = a => a.id || a.name;
+      ROW_KEY.set(comments[k], unique([f.check, f.i === null ? '' : row(schedule.activities[f.i]), ...(from ? [row(from), link.type] : [])].join('|')));
+    });
   }
-  Object.defineProperty(comments, MISSING_FLOAT, { value: missing });
-  return comments;
+  return withGaps(comments);
 }
 
 /* ── changing one comment ────────────────────────────────────────── */
@@ -237,6 +256,29 @@ function bulk(comments, refs, patch, today) {
 
 /* ── the next revision ───────────────────────────────────────────── */
 
+/* Pairs comments saved under Microsoft Project row IDs with the new ones. Rows
+   move, so the name must agree too. Failing that, a name that only one comment
+   on each side has under this check is enough, except for a link. */
+function byRowKey(previous, next) {
+  const pairs = new Map();
+  const taken = new Set(previous.map(c => c.key));
+  const free = next.filter(c => ROW_KEY.has(c) && !taken.has(c.key));
+  const held = new Set(next.map(c => c.key));
+  const old = previous.filter(c => !held.has(c.key) && !isGroup(c) && !/\|(uid|name):/.test(c.key));
+  const pair = (c, found) => { pairs.set(c, found); free.splice(free.indexOf(found), 1); };
+  for (const c of old) {
+    const found = free.find(n => ROW_KEY.get(n) === c.key && n.activityName === c.activityName);
+    if (found) pair(c, found);
+  }
+  const alike = (list, c) => list.filter(o => o.check === c.check && o.activityName === c.activityName);
+  for (const c of old) {
+    if (pairs.has(c) || !c.activityName || c.key.split('|').length > 2) continue;
+    const found = alike(free, c);
+    if (found.length === 1 && alike(old.filter(o => !pairs.has(o)), c).length === 1) pair(c, found[0]);
+  }
+  return pairs;
+}
+
 /* options.report  the new revision's report. With it, a comment whose check
                    could not run is marked "unchecked", not "not found".
    options.same    the same file opened again: nothing is reopened. */
@@ -250,12 +292,16 @@ function carry(previous, next, today, options = {}) {
   for (const c of previous) used.set(c.category, Math.max(used.get(c.category) || 0, Number(byRef(c)[2])));
   const fresh = new Map(next.map(c => [c.key, c]));
   const held = new Set(previous.map(c => c.key));
+  const moved = byRowKey(previous, next);
+  const matched = new Set(moved.values());
 
   const kept = previous.map(c => {
-    const found = fresh.get(c.key);
+    const found = fresh.get(c.key) || moved.get(c);
     if (!found) {
-      const unchecked = couldNot.has(c.check) || Boolean(FLOAT_CHECKS.has(c.check) && !isGroup(c)
-        && next[MISSING_FLOAT]?.has(c.key.slice(c.check.length + 1)));
+      /* A grouped comment does not name its activities, so any blank float
+         leaves it unproven. */
+      const missing = FLOAT_CHECKS.has(c.check) ? next[MISSING_FLOAT] : null;
+      const unchecked = couldNot.has(c.check) || Boolean(missing && (isGroup(c) ? missing.size : missing.has(c.key.slice(c.check.length + 1))));
       const message = unchecked ? T.PHRASES.unchecked.en : c.status === 'closed' ? 'Not found in this revision.' : T.PHRASES.gone.en;
       const already = unchecked ? c.unchecked : c.gone;
       /* Its positions belong to an older file and would point at other work. */
@@ -264,19 +310,19 @@ function carry(previous, next, today, options = {}) {
     const events = [];
     const text = { en: { ...found.text.en }, ar: { ...found.text.ar } };
     for (const mark of c.edits) { const [lang, field] = mark.split('.'); text[lang][field] = c.text[lang][field]; }
-    const moved = found.text.en.evidence !== c.text.en.evidence;
+    const changed = found.text.en.evidence !== c.text.en.evidence;
     if (c.gone || c.unchecked) events.push('Found again in this revision');
-    if (moved) events.push(`Evidence changed from ${quoted(c.text.en.evidence)} to ${quoted(found.text.en.evidence)}`);
+    if (changed) events.push(`Evidence changed from ${quoted(c.text.en.evidence)} to ${quoted(found.text.en.evidence)}`);
     const reopen = c.status === 'closed' && !options.same;
     if (reopen) events.push(`Reopened: found again in ${found.revision ? `revision ${found.revision}` : 'this revision'}`);
     return {
-      ...c, category: found.category, severity: found.severity, activityId: found.activityId, activityName: found.activityName, wbs: found.wbs,
+      ...c, key: found.key, category: found.category, severity: found.severity, activityId: found.activityId, activityName: found.activityName, wbs: found.wbs,
       activities: found.activities.slice(), revision: found.revision, text, gone: false, unchecked: false,
-      stale: c.stale || (moved && c.edits.some(mark => mark.endsWith('.observation'))),
+      stale: c.stale || (changed && c.edits.some(mark => mark.endsWith('.observation'))),
       status: reopen ? 'reopened' : c.status, log: logged(c.log, day, events)
     };
   });
-  const added = next.filter(c => !held.has(c.key)).map(c => {
+  const added = next.filter(c => !held.has(c.key) && !matched.has(c)).map(c => {
     const number = (used.get(c.category) || 0) + 1;
     used.set(c.category, number);
     return { ...c, ref: refOf(c.category, number) };

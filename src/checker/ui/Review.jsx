@@ -70,7 +70,8 @@ export function Review({ revision, comments, setComments, setPicked, demo }) {
   useEffect(() => { setOpen(null); setChosen(new Set()); setShow(''); setMessage(''); }, [revision.key]);
   const meta = { ...form, revision: revision.name, today: today(), dueDate: E.parseIsoDay(form.dueDate) };
   /* A saved review names its revision but not the key this page gave it. */
-  const same = comments.revision === null ? comments.meta?.revision === revision.name : comments.revision === revision.key;
+  const same = comments.revision === null ? comments.meta?.revision === revision.name
+    : comments.revision === revision.key || (comments.meta.revision === revision.name && comments.stamp === E.group.stamp(report));
   const stale = list.length > 0 && !same;
   const grouping = useMemo(() => R.groupingOf(list), [list]);
   const accepted = list.filter(c => c.decision === 'accepted').length;
@@ -81,7 +82,7 @@ export function Review({ revision, comments, setComments, setPicked, demo }) {
       const options = { group: list.length ? grouping || undefined : group === 'auto' ? undefined : group };
       const fresh = R.generate(schedule, report, meta, options);
       const next = list.length ? R.carry(list, fresh, meta.today, { report, same }) : fresh;
-      setComments({ list: next, meta, revision: revision.key, form });
+      setComments({ list: next, meta, revision: revision.key, stamp: E.group.stamp(report), form });
       setMessage(list.length ? [msg('Updated for {name}. {n} no longer found.'), { name: revision.name, n: () => plural(next.filter(c => c.gone).length, 'comment') }] : [msg('{n} written from the findings.'), { n: () => plural(next.length, 'comment') }]);
       setChosen(new Set());
     } catch (error) { setMessage(error.message); }

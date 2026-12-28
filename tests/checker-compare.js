@@ -284,7 +284,7 @@ function revisions() {
   H.eq('an unreadable lag does not resolve a negative lag', find(h, 'leads', 'B').state, 'unknown');
   const late = finish => rev('x', [act('A', { finish, baseFinish: D - 5 }), act('B', { baseFinish: null, status: 'done', actualFinish: D - 1 })], D);
   h = history([late(D + 1), late(D + 2)]);
-  H.eq('findings with no activity are left out', h.issues.some(x => x.check === 'bei'), false);
+  H.eq('whole-schedule bei findings are kept in history', h.issues.some(x => x.check === 'bei'), true);
 
   let second;
   h = history([

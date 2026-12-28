@@ -342,6 +342,8 @@ function calculation() {
   const far = [];
   for (let k = 0; k < 12; k += 1) far.push(t('A' + k, 9e5));
   says('durations that add up to an absurd date are refused', build(far, far.slice(1).map((a, k) => `A${k}>A${k + 1}`)), /too far/);
+  says('a date before 1970 is reported as early, not as too far ahead', build([t('A', 5)], [], { dataDate: -10 }), /before 1970/);
+  says('an early actual date too', build([done('A', { actualStart: -3 }), t('B', 2)]), /before 1970/);
   const early = calculate(build([t('A', 5, { status: 'done', remaining: 0, actualStart: MON - 9, actualFinish: MON + 90 }), t('B', 2)]));
   H.near('finished work with a wrong late date does not set the finish', early.end - MON, 2, 1e-9);
   const over = calculate(build([t('A', 5, { status: 'done', remaining: 0, actualStart: MON - 9, actualFinish: MON - 3 })]));
@@ -524,6 +526,8 @@ function checks() {
   expect('two limits on one activity are one finding', chain(2, { T1: { constraints: [{ type: 'ms', date: at(7) }, { type: 'mf', date: at(11) }] } }), 'hard', { found: 1 });
   expect('5% passes', chain(18, { T1: { constraints: [{ type: 'so', date: at(7) }] } }), 'hard', { status: 'warning', share: 5, base: 20 });
   expect('no constraint column', bare([open('A')], [], {}, { constraints: false }), 'hard', { status: 'unavailable', reason: 'Needs constraint types.' });
+  expect('an unreadable lag is the reason redundant links are not found', build([open('A'), open('B')], ['A>B:FS:null']), 'redundant', { status: 'unavailable', reason: 'Some links have no readable lag.' });
+  expect('a missing duration is the reason when that is what stops it', build([t('A', null), t('B', 1)], ['A>B']), 'redundant', { status: 'unavailable', reason: 'Some unfinished activities have no duration.' });
   expect('a sound network', chain(3), 'path', { status: 'pass', value: '600 of 600 days', base: 1 });
   expect('a network cut by a mandatory date', chain(3, { T2: { constraints: [{ type: 'ms', date: at(7) }] } }), 'path', { status: 'fail', found: 1, ids: ['T1'], value: '0 of 600 days' });
   expect('a circle', build([open('A'), open('B')], ['A>B', 'B>A']), 'path', { status: 'unavailable', reason: 'The network has circular links.' });
@@ -558,7 +562,7 @@ function checks() {
   expect('0.90 fails', ending(-1), 'cpli', { status: 'fail', value: '0.90', ids: ['B'] });
   expect('0.95 passes', ending(-0.5), 'cpli', { status: 'pass', value: '0.95' });
   expect('positive float goes over 1', ending(2), 'cpli', { status: 'pass', value: '1.20' });
-  expect('a circle is named as the reason', build([open('A'), open('B')], ['A>B', 'B>A']), 'cpli', { status: 'unavailable', reason: 'The network has circular links.' });
+  expect('a circle does not block cpli when dates and float exist', build([open('A'), open('B')], ['A>B', 'B>A']), 'cpli', { status: 'pass' });
   expect('no float', build([t('A', 5), t('B', 5)], ['A>B']), 'cpli', { status: 'unavailable', reason: 'Needs total float, dates and a data date.' });
   expect('no data date', chain(2, {}, [], { dataDate: null }), 'cpli', { status: 'unavailable', reason: 'Needs a data date. Set one in the settings.' });
 

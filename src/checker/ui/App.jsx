@@ -20,7 +20,6 @@ const VIEWS = [
 ];
 const NO_FILTER = { check: '', wbs: '', q: '', show: 'all' };
 const NO_COMMENTS = { list: [], meta: null, revision: null, form: null };
-const projectKeyOf = r => r && (r.schedule.project.name || r.schedule.project.id || r.file || r.name);
 const dirtyReview = review => !!review && review.list.some(c => c.edited || c.decision !== 'draft');
 let serial = 0;
 
@@ -53,9 +52,10 @@ function App() {
   const [decisions, setDecisions] = useState(() => new Map());  /* 'base>current' -> the reader's own matches */
   const narrow = useMedia('(max-width: 60rem)');
   const main = useRef(null);
+  const groups = useRef([]);   /* kept until everything is closed, with the reviews */
   const revision = revisions.find(r => r.key === current);
   const demo = revision ? revision.demo || null : null;
-  const activeProject = revision ? projectKeyOf(revision) : null;
+  const activeProject = revision ? revision.group : null;
   const comments = activeProject !== null ? reviews.get(activeProject) || NO_COMMENTS : NO_COMMENTS;
   const setComments = next => {
     if (activeProject === null) return;
@@ -74,6 +74,13 @@ function App() {
     return done;
   }
 
+  /* Puts each new file with the project it is an update of. */
+  function grouped(list) {
+    let next = groups.current;
+    const out = list.map(r => { const found = E.group.assign(next, r.source); next = found.groups; return { ...r, group: found.key }; });
+    return { out, keep: () => { groups.current = next; } };
+  }
+
   async function add(ready) {
     const fresh = ready.map(({ schedule, ...rest }) => ({
       key: ++serial, name: schedule.project.name && schedule.project.name !== schedule.file ? schedule.project.name : fileName(schedule.file), file: schedule.file, source: schedule, ...rest
@@ -82,7 +89,9 @@ function App() {
        The name is the same in both languages, because a saved review records it. */
     const all = [...revisions, ...fresh];
     for (const r of fresh) if (all.some(o => o !== r && o.name === r.name)) r.name = `${r.name}, ${E.formatDay(r.source.project.dataDate) || r.file}`;
-    const judged = await judge(all);
+    const { out, keep } = grouped(fresh);
+    const judged = await judge([...revisions, ...out]);
+    keep();
     setRevisions(judged);
     setCurrent(fresh[fresh.length - 1].key);
     if (!revisions.length) { setView('overview'); setFilter(NO_FILTER); }
@@ -96,7 +105,9 @@ function App() {
       const project = E.demo.DEMOS.find(d => d.key === key);
       const built = await run('demo', { key, settings });
       const list = built.map(r => ({ key: ++serial, name: r.name, file: 'Made-up project', source: r.schedule, schedule: r.schedule, report: r.report, demo: { name: project.name, contractor: project.contractor } }));
-      setRevisions(list);
+      const { out, keep } = grouped(list);
+      keep();
+      setRevisions(out);
       setBaseline(null);
       /* Open the update where the trouble shows, not the tidy recovery. */
       setCurrent(list[Math.max(0, list.length - (list.length > 2 ? 2 : 1))].key);
@@ -129,7 +140,6 @@ function App() {
     if (baseline !== null && pair.startsWith(baseline + '>')) setRevisions(await judge(revisions, settings, baseline, next));
   }
   async function remove(key) {
-    const gone = revisions.find(r => r.key === key);
     const list = revisions.filter(r => r.key !== key);
     setPicked(null);
     if (key === baseline) setBaseline(null);
@@ -140,14 +150,11 @@ function App() {
       try { setRevisions(await judge(list, settings, null)); } catch (error) { files.setProblem(error.message); }
       setWorking(false);
     } else setRevisions(list);
-    if (gone) {
-      const project = projectKeyOf(gone);
-      if (!list.some(r => projectKeyOf(r) === project)) setReviews(before => { if (!before.has(project)) return before; const map = new Map(before); map.delete(project); return map; });
-    }
   }
   function clear() {
     if ([...reviews.values()].some(dirtyReview) && !confirm(t('Close every schedule and delete the review comments? Save the review first if you need it.'))) return;
     setRevisions([]); setCurrent(null); setBaseline(null); setPicked(null); setFilter(NO_FILTER); setReviews(new Map()); setView('overview');
+    groups.current = [];
   }
 
   useEffect(() => {

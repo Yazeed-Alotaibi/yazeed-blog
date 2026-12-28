@@ -20,6 +20,8 @@
      start, finish (current dates), actualStart, actualFinish,
      baseStart, baseFinish, constraints [ { type, date } ],
      calendar, resources, cost, longest,
+     unreadConstraint  true when the file names a constraint type nobody knows,
+                       false when it names one with nothing to hold, else null
      before, after   true when it is linked to work outside this file
    }
    from and to in a link are positions in `activities`. */
@@ -137,7 +139,7 @@ function makeActivity(fields) {
     i: 0, id: '', uid: '', name: '', wbs: [], row: null, type: 'task', status: 'open',
     duration: null, remaining: null, percent: null, totalFloat: null, freeFloat: null,
     start: null, finish: null, actualStart: null, actualFinish: null, baseStart: null, baseFinish: null,
-    constraints: [], calendar: '', resources: null, cost: null, longest: null, before: false, after: false,
+    constraints: [], unreadConstraint: null, calendar: '', resources: null, cost: null, longest: null, before: false, after: false,
     ...fields
   };
 }

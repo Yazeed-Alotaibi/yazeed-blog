@@ -18,6 +18,7 @@ const { ScheduleError, LIMITS, parseIsoDay, isoDay, isWorking } = require('../sr
 const { readXer, readP6Xml } = require('../src/checker/primavera.js');
 const { readMspdi } = require('../src/checker/msproject.js');
 const { parseXml } = require('../src/checker/xml.js');
+const { inspect } = require('../src/checker/checks.js');
 const { openFile } = require('../src/checker/import.js');
 const { fromTable, matchColumns, findHeader, parseCsv, decodeText, toDays, toDay } = require('../src/checker/table.js');
 const XLSX = require('../src/site/scripts/xlsx.js');
@@ -49,6 +50,33 @@ function csvTable(text) {
   const rows = parseCsv(text);
   const header = findHeader(rows).index;
   return { rows, header, date1904: false, columns: matchColumns(rows[header] || []) };
+}
+
+function gapSuite() {
+  H.suite('csv: a mapped column is a field the file carries, even when blank');
+  const run = (csv, key) => {
+    const table = csvTable(csv);
+    const report = inspect(fromTable(table, table.columns, { dataDate: day('2026-12-28') }), {});
+    return { ...report.checks.find(c => c.key === key), ids: report.findings.filter(f => f.check === key).map(f => f.evidence) };
+  };
+  const blank = run('Activity ID,Activity Name,Percent Complete,Actual Start,Actual Finish\nA,Dig,50,,\nB,Pour,100,,\n', 'progress');
+  H.deep('blank actual columns do not hide missing dates', blank.ids, ['50% complete without an actual start', '100% complete without an actual finish. 100% complete without an actual start']);
+  H.eq('a file without those columns is not faulted', run('Activity ID,Activity Name,Percent Complete\nA,Dig,50\nB,Pour,100\n', 'progress').found, 0);
+  H.deep('only the mapped column is asked for', run('Activity ID,Activity Name,Percent Complete,Actual Finish\nB,Pour,100,\n', 'progress').ids, ['100% complete without an actual finish']);
+  H.eq('work out of order needs actual starts', run('Activity ID,Activity Name,Predecessors,Actual Finish\nA,Dig,,\nB,Pour,A,\n', 'sequence').reason, 'Needs links and actual dates.');
+
+  H.suite('csv: a constraint type nobody recognised was not checked');
+  const held = rows => run('Activity ID,Activity Name,Primary Constraint\n' + rows.map((c, i) => `A${i},Work ${i},${c}`).join('\n') + '\n', 'hard');
+  const part = held(['Start On', 'Wobble', '']);
+  H.deep('an unknown type is a gap, not a pass', [part.status, part.found, part.base, part.gap], ['fail', 1, 2, 1]);
+  const soft = held(['As Soon As Possible', 'Wobble']);
+  H.deep('a recognised as-soon-as-possible still counts as checked', [soft.status, soft.base, soft.gap], ['pass', 1, 1]);
+  H.eq('all unknown stays unavailable', held(['Wobble', '']).status, 'unavailable');
+  H.eq('nothing recognised on any open activity', held(['Wobble', 'Wibble']).status, 'unavailable');
+  const xml = fixture('fitout.xml').replace('<ConstraintType>2</ConstraintType>', '<ConstraintType>99</ConstraintType>');
+  H.eq('ms project: the unknown number is flagged', readMspdi(parseXml(xml))[0].activities.filter(a => a.unreadConstraint === true).length, 1);
+  const xer = fixture('quay.xer').replace('CS_MANDFIN', 'CS_WOBBLE');
+  H.eq('xer: the unknown code is flagged', readXer(xer)[0].activities.filter(a => a.unreadConstraint === true).length, 1);
 }
 
 /* ── the Primavera .xer ───────────────────────────────────────────── */
@@ -440,6 +468,7 @@ function guard(name, fn) {
 }
 
 function run() {
+  guard('gap suite', gapSuite);
   guard('xer suite', xerSuite);
   guard('p6 suite', p6Suite);
   guard('ms project suite', msSuite);

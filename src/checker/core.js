@@ -10,6 +10,7 @@ const checks = require('./checks.js');
 const compare = require('./compare.js');
 const { history, trackOf } = require('./history.js');
 const review = require('./review.js');
+const group = require('./group.js');
 const demo = require('./demo.js');
 const xlsx = require('../site/scripts/xlsx.js');
 
@@ -48,4 +49,4 @@ async function run(job, input) {
   }
 }
 
-module.exports = { ...model, ...checks, ...compare, trackOf, review, words: require('./review-text.js'), demo, xlsx, FIELDS, toDay, run };
+module.exports = { ...model, ...checks, ...compare, trackOf, review, group, words: require('./review-text.js'), demo, xlsx, FIELDS, toDay, run };

@@ -203,7 +203,7 @@ function inspect(schedule, settings = {}) {
     checked('duplicates', links.length);
     const spare = circles.length || !cpm.sequence ? null : redundantLinks(schedule, net, cpm.sequence);
     if (spare) { for (const k of spare) add('redundant', links[k].to, `The link from ${label(activities[links[k].from])} is already covered by a longer chain`, { link: k }); checked('redundant', links.length); }
-    else missing('redundant', circles.length ? 'Needs a network without circular links.' : cpm.ok ? 'This network is too dense to test in a browser.' : 'Needs a duration on every unfinished activity.');
+    else missing('redundant', circles.length ? 'Needs a network without circular links.' : cpm.ok ? 'This network is too dense to test in a browser.' : cpm.reason);
     const into = links.map((link, k) => ({ ...link, k })).filter(l => activities[l.to].status !== 'done' && activities[l.to].type !== 'summary' && activities[l.from].type !== 'summary');
     const readable = into.filter(l => l.lag !== null);
     for (const l of readable) {
@@ -280,14 +280,14 @@ function inspect(schedule, settings = {}) {
       const wrong = [];
       if (a.actualStart !== null && a.actualFinish !== null && a.actualFinish < a.actualStart) wrong.push(`Actual finish ${formatDay(a.actualFinish)} is before actual start ${formatDay(a.actualStart)}`);
       if (a.actualFinish !== null && a.remaining > 0) wrong.push(`Finished, with ${days(a.remaining)} remaining`);
-      if (has.actuals && a.percent === 100 && a.actualFinish === null) wrong.push('100% complete without an actual finish');
+      if (has.actuals && has.actualFinish !== false && a.percent === 100 && a.actualFinish === null) wrong.push('100% complete without an actual finish');
       if (a.actualFinish !== null && a.percent !== null && a.percent < 100) wrong.push(`Finished, but ${formatNumber(a.percent)}% complete`);
-      if (has.actuals && a.percent > 0 && a.actualStart === null && !isMilestone(a)) wrong.push(`${formatNumber(a.percent)}% complete without an actual start`);
+      if (has.actuals && has.actualStart !== false && a.percent > 0 && a.actualStart === null && !isMilestone(a)) wrong.push(`${formatNumber(a.percent)}% complete without an actual start`);
       if (wrong.length) add('progress', a.i, wrong.join('. '));
     }
     checked('progress', pool.length);
   }
-  if (!has.links || !has.actuals) missing('sequence');
+  if (!has.links || !has.actuals || has.actualStart === false) missing('sequence');
   else {
     const seen = new Set();
     for (const link of links) {
@@ -302,16 +302,20 @@ function inspect(schedule, settings = {}) {
   }
 
   /* constraints and path */
-  /* The table reader drops unknown types and records them only in its notes. */
-  const hasTypes = open.some(a => a.constraints.length) ||
-    schedule.notes.some(note => /^[0-9,]+ constraint types? not recognised/.test(note));
-  if (!has.constraints || (hasTypes && !open.some(a => a.constraints.some(c => Object.hasOwn(CONSTRAINTS, c.type))))) missing('hard');
+  /* An activity whose constraint type nobody recognised was not checked,
+     unless another of its constraints already makes it a finding. */
+  const isFixed = c => HARD.has(c.type) || (options.includeNoLater && (c.type === 'snlt' || c.type === 'fnlt'));
+  const known = c => Object.hasOwn(CONSTRAINTS, c.type);
+  const unread = a => a.unreadConstraint === true || !a.constraints.every(known);
+  const blind = open.filter(a => unread(a) && !a.constraints.some(isFixed)).length;
+  const read = open.some(a => a.unreadConstraint === false || a.constraints.some(known));
+  if (!has.constraints || (blind && (!read || blind === open.length))) missing('hard');
   else {
     for (const a of open) {
-      const fixed = a.constraints.filter(c => HARD.has(c.type) || (options.includeNoLater && (c.type === 'snlt' || c.type === 'fnlt')));
+      const fixed = a.constraints.filter(isFixed);
       if (fixed.length) add('hard', a.i, fixed.map(c => CONSTRAINTS[c.type] + (c.date === null ? '' : ` ${formatDay(c.date)}`)).join('. '));
     }
-    checked('hard', open.length);
+    checked('hard', open.length - blind, { gap: blind });
   }
   const test = cpm.ok ? pathTest(work, cpm) : cpm;
   if (!test.ok) missing('path', test.reason);

@@ -90,7 +90,8 @@ function readMspdi(root) {
     const actualFinish = date('ActualFinish');
     const status = actualFinish !== null || percent === 100 ? 'done' : actualStart !== null || percent > 0 ? 'active' : 'open';
     const base = all(t, 'Baseline').find(b => value(b, 'Number') === '0' || value(b, 'Number') === '');
-    const kind = CONSTRAINT[value(t, 'ConstraintType')];
+    const stated = value(t, 'ConstraintType');
+    const kind = CONSTRAINT[stated];
     const calendar = value(t, 'CalendarUID');
     return makeActivity({
       id: value(t, 'ID') || value(t, 'UID'), uid: value(t, 'UID'), name: value(t, 'Name'), wbs,
@@ -100,6 +101,8 @@ function readMspdi(root) {
       start: date('Start'), finish: date('Finish'), actualStart, actualFinish,
       baseStart: base ? parseIsoDay(value(base, 'Start')) : null, baseFinish: base ? parseIsoDay(value(base, 'Finish')) : null,
       constraints: kind ? [{ type: kind, date: date('ConstraintDate') }] : [],
+      /* 0 is "as soon as possible", which holds nothing. */
+      unreadConstraint: stated ? !kind && stated !== '0' : null,
       calendar: calendars.has(calendar) ? calendar : standard, resources: loads.size ? loads.get(value(t, 'UID')) || 0 : null
     });
   });
