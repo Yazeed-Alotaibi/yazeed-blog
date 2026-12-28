@@ -211,6 +211,9 @@ td.number { text-align: end; white-space: nowrap; }
 .picker { max-width: 24rem; }
 .empty { padding: 2rem 0; color: var(--ink-2); }
 
+.data .lead { padding-inline-start: calc(.7rem + min(var(--depth, 0), 8) * 1.1rem); }
+.data-group { background: var(--sheet-sunk); font-weight: 600; } .data-group .row-open { display: flex; align-items: center; gap: .5rem; } .data-group .row-open svg { flex: none; } .data-group small { font-weight: 400; color: var(--ink-2); }
+
 /* Timeline */
 .gantt-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1rem; margin-block-end: .6rem; }
 .gantt { position: relative; overflow: auto; border: 1px solid var(--rule); border-radius: 6px; }

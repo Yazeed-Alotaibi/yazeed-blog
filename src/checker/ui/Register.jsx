@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { E, save, saveSheet, fileName } from './engine.js';
 import { DataTable, Facts, Icon, Panel, Severity } from './parts.jsx';
-import { constraint, constraintName, day, evidence, link, listed, msg, num as number, plural, rule, t, workDays } from './words.js';
+import { constraint, constraintName, day, dir, evidence, link, listed, msg, num as number, plural, rule, t, workDays } from './words.js';
 import { activityCsv, activitySheet } from './sheets.js';
 
 export const STATUS = { open: msg('Not started'), active: msg('In progress'), done: msg('Finished') };
@@ -54,16 +54,26 @@ export function Register({ revision, filter, setFilter, picked, setPicked }) {
   const { schedule, report } = revision;
   const [rows, all] = useRows(revision, filter);
   const [hidden, setHidden] = useState(() => new Set(['freeFloat', 'remaining', 'calendar', 'constraint', 'baseStart']));
+  const [grouped, setGrouped] = useState(false);
+  const [closed, setClosed] = useState(() => new Set());
+  const root = useMemo(() => grouped && schedule.has.wbs ? E.tree.tree(rows) : null, [grouped, rows, schedule]);
+  const arrange = useCallback(sorted => E.tree.flatten(root, sorted, closed), [root, closed]);
+  const toggle = key => { const next = new Set(closed); if (next.has(key)) next.delete(key); else next.add(key); setClosed(next); };
+  const groups = root && { arrange, closed, toggle, name: g => <><bdi>{g.name || t('No WBS')}</bdi><small>{plural(g.count, 'activity', 'activities')}</small></> };
+  const arabic = dir() === 'rtl';
+  const dated = arabic ? 145 : 120;  /* Arabic months are written in full */
+  /* With one check chosen, every row left has a finding of that check. */
+  const flagged = g => filter.check ? g.count : g.found;
   const columns = [
     { key: 'id', label: t('Activity'), width: 300, render: r => <><span className="task-id">{r.a.id}</span> {r.a.name}</>, sort: r => r.a.id || r.a.name },
-    { key: 'findings', label: t('Findings'), width: 250, render: r => { const list = filter.check ? r.every.filter(f => f.check === filter.check) : r.found; return list.length ? <span title={list.map(f => evidence(f, revision)).join('\n')}>{filter.check ? evidence(list[0], revision) : listed([...new Set(list.map(f => rule(f.check).name))])}</span> : ''; }, sort: r => -r.found.length || null },
-    { key: 'totalFloat', label: t('Total float'), width: 105, number: true, brief: true, render: r => <span data-low={r.a.totalFloat < -0.01 || undefined}>{num(r.a.totalFloat)}</span>, sort: r => r.a.totalFloat, has: schedule.has.totalFloat },
+    { key: 'findings', label: t('Findings'), width: arabic ? 185 : 250, render: r => { const list = filter.check ? r.every.filter(f => f.check === filter.check) : r.found; return list.length ? <span title={list.map(f => evidence(f, revision)).join('\n')}>{filter.check ? evidence(list[0], revision) : listed([...new Set(list.map(f => rule(f.check).name))])}</span> : ''; }, total: g => flagged(g) ? t('In {n}', { n: plural(flagged(g), 'activity', 'activities') }) : '', sort: r => -r.found.length || null },
+    { key: 'totalFloat', label: t('Total float'), width: 105, number: true, brief: true, render: r => <span data-low={r.a.totalFloat < -0.01 || undefined}>{num(r.a.totalFloat)}</span>, total: g => <span data-low={g.low < -0.01 || undefined}>{num(g.low)}</span>, sort: r => r.a.totalFloat, has: schedule.has.totalFloat },
     { key: 'duration', label: t('Duration'), width: 100, number: true, render: r => num(r.a.duration), sort: r => r.a.duration, has: schedule.has.duration },
-    { key: 'start', label: t('Start'), width: 120, number: true, render: r => day(r.a.start), sort: r => r.a.start, has: schedule.has.dates },
-    { key: 'finish', label: t('Finish'), width: 120, number: true, brief: true, render: r => day(r.a.finish), sort: r => r.a.finish, has: schedule.has.dates },
+    { key: 'start', label: t('Start'), width: dated, number: true, render: r => day(r.a.start), total: g => day(g.start), sort: r => r.a.start, has: schedule.has.dates },
+    { key: 'finish', label: t('Finish'), width: dated, number: true, brief: true, render: r => day(r.a.finish), total: g => day(g.finish), sort: r => r.a.finish, has: schedule.has.dates },
     { key: 'status', label: t('Status'), width: 120, render: r => t(STATUS[r.a.status]), sort: r => ['open', 'active', 'done'].indexOf(r.a.status) },
-    { key: 'baseFinish', label: t('Baseline finish'), width: 130, number: true, render: r => day(r.a.baseFinish), sort: r => r.a.baseFinish, has: schedule.has.baseline },
-    { key: 'baseStart', label: t('Baseline start'), width: 130, number: true, render: r => day(r.a.baseStart), sort: r => r.a.baseStart, has: schedule.has.baseline },
+    { key: 'baseFinish', label: t('Baseline finish'), width: Math.max(130, dated), number: true, render: r => day(r.a.baseFinish), sort: r => r.a.baseFinish, has: schedule.has.baseline },
+    { key: 'baseStart', label: t('Baseline start'), width: Math.max(130, dated), number: true, render: r => day(r.a.baseStart), sort: r => r.a.baseStart, has: schedule.has.baseline },
     { key: 'remaining', label: t('Remaining'), width: 105, number: true, render: r => num(r.a.remaining), sort: r => r.a.remaining, has: schedule.has.remaining },
     { key: 'freeFloat', label: t('Free float'), width: 105, number: true, render: r => num(r.a.freeFloat), sort: r => r.a.freeFloat, has: schedule.has.freeFloat },
     { key: 'constraint', label: t('Constraint'), width: 200, render: r => listed(r.a.constraints.map(c => constraintName(c.type))), sort: r => r.a.constraints[0]?.type, has: schedule.has.constraints },
@@ -72,12 +82,15 @@ export function Register({ revision, filter, setFilter, picked, setPicked }) {
   ].filter(c => c.has !== false);
   return (
     <Panel id="register" title={shownOf(rows, all)}
+      note={root ? t('A heading shows the lowest float of unfinished work, the first start and the last finish below it.') : ''}
       actions={<>
+        {schedule.has.wbs && <label className="tick"><input type="checkbox" checked={grouped} onChange={e => setGrouped(e.target.checked)} />{t('Group by WBS')}</label>}
+        {root && <><button type="button" className="button" onClick={() => setClosed(new Set())}>{t('Open all')}</button><button type="button" className="button" onClick={() => setClosed(new Set(E.tree.keysOf(root)))}>{t('Close all')}</button></>}
         <details className="menu"><summary className="button">{t('Columns')}</summary><div>{columns.slice(1).map(c => <label className="tick" key={c.key}><input type="checkbox" checked={!hidden.has(c.key)} onChange={() => { const next = new Set(hidden); if (next.has(c.key)) next.delete(c.key); else next.add(c.key); setHidden(next); }} />{c.label}</label>)}</div></details>
         <button type="button" className="button" disabled={!rows.length} onClick={() => saveSheet(activitySheet(revision.name, schedule, rows, report), `${fileName(revision.name)} - activities`, t('Activities'))}>{t('Download list (Excel)')}</button>
         <button type="button" className="button" disabled={!rows.length} onClick={() => save(activityCsv(revision.name, schedule, rows, report), `${fileName(revision.name)} - activities.csv`, 'text/csv')}>{t('Download CSV')}</button></>}>
       <Filters {...{ revision, filter, setFilter, all }} />
-      <DataTable label={t('Activities')} columns={columns.filter(c => !hidden.has(c.key))} rows={rows} rowKey={r => r.a.i} selected={r => r.a.i === picked} onOpen={r => setPicked(r.a.i)} openLabel={r => E.label(r.a)} empty={t('No activity matches these filters.')} />
+      <DataTable label={t('Activities')} columns={columns.filter(c => !hidden.has(c.key))} rows={rows} rowKey={r => r.a.i} selected={r => r.a.i === picked} onOpen={r => setPicked(r.a.i)} openLabel={r => E.label(r.a)} groups={groups} empty={t('No activity matches these filters.')} />
     </Panel>
   );
 }

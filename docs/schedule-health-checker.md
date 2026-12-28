@@ -14,7 +14,8 @@ the tool.
 1. Choose a schedule or open a made-up project.
 2. For a spreadsheet, check the columns and enter the data date.
 3. **Overview** gives the score and the first things to look at. **Checks**
-   explains each result and holds the limits. **Activities** is the full list.
+   explains each result and holds the limits. **Activities** is the full list,
+   which can be grouped by WBS.
    **Timeline** draws the dates in the file. **Network** draws the critical
    activities and the links between them.
 4. Add earlier revisions. **Compare** lists what changed. **Replay** steps
@@ -53,6 +54,7 @@ file ─► reader ─► schedule (model.js) ─► checks ─► report ─►
 | `primavera.js`, `msproject.js`, `table.js`, `xml.js` | Readers |
 | `cpm.js` | The page's own critical path calculation |
 | `network.js` | What the network diagram draws, and where |
+| `tree.js` | Activities grouped by WBS, with the totals in each heading |
 | `checks.js` | The rules, their limits and sources, and the score |
 | `compare.js`, `history.js` | Two revisions, and a series of them |
 | `review.js`, `review-text.js` | Comments, decisions, reports, wording in two languages |
@@ -176,6 +178,7 @@ checks.
 | `checker-review.js` | Comments, decisions, carry-over, exports, saved reviews |
 | `checker-demo.js` | Planted faults in the demos; each file reads back the same |
 | `checker-network.js` | Which activities the diagram draws and where: nothing overlaps, links run forward, loops and the 400 limit |
+| `checker-tree.js` | WBS groups: order, totals, closed groups |
 | `checker-arabic.js` | No text or engine sentence is left without Arabic. It cannot judge the wording |
 | `checkerpage.js` | The page matches its source and cannot send or store a schedule |
 
@@ -295,7 +298,7 @@ calculated with the predecessor's calendar.
 
 ## Not built
 
-`.mpp` files, WBS grouping with expandable rows, saved table views, a
+`.mpp` files, saved table views, a
 variance waterfall, right-to-left layout inside
 Arabic Excel files, comment trends between
 reviews, two replays side by side, image export of charts, stored projects.

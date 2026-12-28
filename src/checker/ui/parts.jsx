@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { dir, heard, msg, t } from './words.js';
 
 const PATHS = {
@@ -76,22 +76,26 @@ export function useWindow(total, size) {
 /* A table that draws only the rows in view. Column: { key, label, width,
    render(row), sort(row), number, brief, data }. `data` marks text from the
    file, which keeps its own direction. The first column stays in place and
-   holds the button that opens a row. On a phone each row becomes a card. */
-export function DataTable({ label, columns, rows, rowKey, onOpen, openLabel, selected, empty = t('Nothing to show.'), select }) {
+   holds the button that opens a row. On a phone each row becomes a card.
+   `groups` { arrange(sorted), closed, toggle(key), name(head) } puts headings
+   between the rows; a column's total(head) fills its cell in a heading. */
+export function DataTable({ label, columns, rows, rowKey, onOpen, openLabel, selected, empty = t('Nothing to show.'), select, groups }) {
   const narrow = useMedia('(max-width: 44rem)');
   const [order, setOrder] = useState(null);
   const [widths, setWidths] = useState({});
   const size = narrow ? 92 : 46;
   const column = order && columns.find(c => c.key === order.key);
-  const sorted = column ? rows.slice().sort((a, b) => {
+  const sorted = useMemo(() => column ? rows.slice().sort((a, b) => {
     const x = column.sort(a);
     const y = column.sort(b);
     if (x === y) return 0;
     if (x === null || x === undefined || x === '') return 1;  /* blanks last, both ways */
     if (y === null || y === undefined || y === '') return -1;
     return (typeof x === 'string' ? x.localeCompare(y, 'en', { numeric: true }) : x - y) * order.way;
-  }) : rows;
-  const [ref, first, last] = useWindow(sorted.length, size);
+  }) : rows, [rows, order, !!column]);  /* a hidden column stops sorting */
+  const arrange = groups?.arrange;
+  const lines = useMemo(() => arrange ? arrange(sorted) : sorted.map(row => ({ row, depth: 0 })), [arrange, sorted]);
+  const [ref, first, last] = useWindow(lines.length, size);
   if (!rows.length) return <p className="empty">{empty}</p>;
   const [lead, ...rest] = columns;
   const wide = c => widths[c.key] || c.width;
@@ -108,10 +112,10 @@ export function DataTable({ label, columns, rows, rowKey, onOpen, openLabel, sel
     addEventListener('pointerup', stop);
   };
   const open = row => onOpen
-    ? <button type="button" className="row-open" onClick={() => onOpen(row)} aria-label={openLabel?.(row)}>{lead.render(row)}</button>
+    ? <button type="button" className="row-open" onClick={() => onOpen(row)} aria-label={openLabel?.(row)}>{groups ? <bdi>{lead.render(row)}</bdi> : lead.render(row)}</button>
     : lead.render(row);
   return (
-    <div className={narrow ? 'data cards' : 'data'} ref={ref} role="table" aria-label={label} aria-rowcount={sorted.length + 1} tabIndex={0}>
+    <div className={narrow ? 'data cards' : 'data'} ref={ref} role="table" aria-label={label} aria-rowcount={lines.length + 1} tabIndex={0}>
       {!narrow && (
         <div className="data-head" role="row" aria-rowindex={1} style={{ gridTemplateColumns: grid, minWidth: total }}>
           {select && <span role="columnheader"><input type="checkbox" aria-label={t('Select all')} checked={rows.length > 0 && rows.every(r => select.has(r))} onChange={e => select.all(rows, e.target.checked)} /></span>}
@@ -123,12 +127,17 @@ export function DataTable({ label, columns, rows, rowKey, onOpen, openLabel, sel
           ))}
         </div>
       )}
-      <div role="rowgroup" style={{ height: sorted.length * size, minWidth: narrow ? 0 : total, position: 'relative' }}>
-        {sorted.slice(first, last).map((row, k) => (
+      <div role="rowgroup" style={{ height: lines.length * size, minWidth: narrow ? 0 : total, position: 'relative' }}>
+        {lines.slice(first, last).map(({ head, row, depth, ...group }, k) => head ? (
+          <div key={'group ' + group.key} role="row" aria-rowindex={first + k + 2} className="data-row data-group" style={{ transform: `translateY(${(first + k) * size}px)`, height: size, gridTemplateColumns: narrow ? undefined : grid }}>
+            <span role="rowheader" className="lead" style={{ '--depth': depth }}><button type="button" className="row-open" aria-expanded={!groups.closed.has(group.key)} onClick={() => groups.toggle(group.key)}><Icon name={groups.closed.has(group.key) ? 'plus' : 'minus'} />{groups.name(group)}</button></span>
+            {(narrow ? rest.filter(c => c.brief) : rest).map(c => <span key={c.key} role="cell" className={c.number ? 'number' : ''}>{c.total && <>{narrow && <small>{c.label} </small>}{c.total(group)}</>}</span>)}
+          </div>
+        ) : (
           <div key={rowKey(row)} role="row" aria-rowindex={first + k + 2} className="data-row" data-selected={selected?.(row) || undefined}
             style={{ transform: `translateY(${(first + k) * size}px)`, height: size, gridTemplateColumns: narrow ? undefined : grid }}>
             {select && <span role="cell"><input type="checkbox" aria-label={t('Select {name}', { name: openLabel?.(row) || '' })} checked={select.has(row)} onChange={e => select.one(row, e.target.checked)} /></span>}
-            <span role="rowheader" className="lead" dir="auto">{open(row)}</span>
+            <span role="rowheader" className="lead" dir={groups ? undefined : 'auto'} style={groups && { '--depth': depth }}>{open(row)}</span>
             {(narrow ? rest.filter(c => c.brief) : rest).map(c => <span key={c.key} role="cell" dir={c.data && 'auto'} className={c.number ? 'number' : ''}>{narrow && <small>{c.label} </small>}{c.render(row)}</span>)}
           </div>
         ))}
