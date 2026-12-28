@@ -9,13 +9,14 @@ import { Overview } from './Overview.jsx';
 import { Checks } from './Checks.jsx';
 import { Register, Drawer } from './Register.jsx';
 import { Timeline } from './Timeline.jsx';
+import { Network } from './Network.jsx';
 import { Compare } from './Compare.jsx';
 import { Review } from './Review.jsx';
 import { Replay } from './Replay.jsx';
 import { findingsSheet } from './sheets.js';
 
 const VIEWS = [
-  ['overview', msg('Overview'), Overview], ['checks', msg('Checks'), Checks], ['activities', msg('Activities'), Register], ['timeline', msg('Timeline'), Timeline],
+  ['overview', msg('Overview'), Overview], ['checks', msg('Checks'), Checks], ['activities', msg('Activities'), Register], ['timeline', msg('Timeline'), Timeline], ['network', msg('Network'), Network],
   ['compare', msg('Compare'), Compare], ['review', msg('Review'), Review], ['replay', msg('Replay'), Replay]
 ];
 const NO_FILTER = { check: '', wbs: '', q: '', show: 'all' };
@@ -187,7 +188,7 @@ function App() {
   /* Alt and a number, so plain typing never moves the page. */
   useEffect(() => {
     const key = e => {
-      const at = e.altKey && !e.ctrlKey && !e.metaKey ? /^Digit([1-7])$/.exec(e.code) : null;
+      const at = e.altKey && !e.ctrlKey && !e.metaKey ? /^Digit([1-8])$/.exec(e.code) : null;
       if (at && revision) { e.preventDefault(); go(VIEWS[at[1] - 1][0]); }
     };
     addEventListener('keydown', key);

@@ -119,6 +119,15 @@ export const WORDS = {
   /* Timeline */
   'This file has no dates to draw.': 'لا يحتوي هذا الملف على تواريخ لرسمها.', Planned: 'مخطط', 'Critical (thick outline)': 'حرج (إطار سميك)', Baseline: 'خط الأساس', 'Zoom out': 'تصغير', 'Zoom in': 'تكبير', Fit: 'ملاءمة', 'no start': 'دون بداية', 'no finish': 'دون نهاية',
   '{name}: {from} to {to}': '{name}: من {from} إلى {to}', '{name}: {from} to {to}, float {float}': '{name}: من {from} إلى {to}، الفائض {float}', 'Dates and float come from the file. Choose an activity to see its links.': 'التواريخ والفائض مأخوذة من الملف. اختر نشاطًا لعرض روابطه.', 'Sort by start date': 'الترتيب حسب البداية',
+  /* Network */
+  Network: 'الشبكة', 'Network of critical work': 'شبكة الأعمال الحرجة', 'Longest path only': 'أطول مسار فقط', 'Longest path (thick outline)': 'أطول مسار (إطار سميك)', 'Other critical activity': 'نشاط حرج آخر', 'Float {n}': 'الفائض {n}', 'No dates': 'دون تواريخ',
+  '{n} with float of 0 or less in the file.': 'الأنشطة التي فائضها في الملف 0 أو أقل: {n}.', 'The longest path is the one this page calculates.': 'أطول مسار هو ما تحسبه هذه الصفحة.', 'On the longest path': 'على أطول مسار', 'The path goes through work that is not drawn': 'يمر المسار بأعمال غير معروضة',
+  'The longest path also has {n} not drawn here. A dotted line marks a break in it. “Longest path only” shows all of it.': 'أنشطة أخرى على أطول مسار غير معروضة هنا: {n}. والخط المنقط يدل على انقطاع فيه. اختر «أطول مسار فقط» لعرضه كاملًا.',
+  '{n} on the longest path to the finish, as this page calculates it. Dates and float come from the file.': 'أطول مسار إلى تاريخ الانتهاء كما تحسبه هذه الصفحة: {n}. التواريخ والفائض مأخوذة من الملف.',
+  'A line is finish-to-start unless it says otherwise. A number after the type is the lag in working days. Choose an activity to see its details.': 'كل خط علاقة نهاية-بداية (FS) ما لم يُكتب عليه غير ذلك. والرقم بعد النوع هو فترة التأخير (Lag) بأيام العمل. اختر نشاطًا لعرض تفاصيله.',
+  'Only {n} are drawn: the longest path first, then the work that starts soonest.': 'المعروض في الرسم: {n}. الأولوية لأطول مسار، ثم للأعمال الأقرب بداية.',
+  '{n} at the bottom with no link to the others drawn here.': 'أنشطة في الأسفل لا يربطها رابط ببقية الأنشطة المعروضة: {n}.', 'A dashed line closes a loop.': 'الخط المتقطع يغلق حلقة.',
+  'No unfinished activity has float of 0 or less.': 'لا يوجد نشاط غير مكتمل فائضه 0 أو أقل.', 'There is no longest path to draw.': 'لا يوجد أطول مسار لرسمه.',
   /* Compare */
   'No milestone with a date appears in both revisions.': 'لا يوجد معلم رئيسي له تاريخ في الإصدارين معًا.', Before: 'قبل', Now: 'الآن', 'Add a revision to compare': 'أضف إصدارًا للمقارنة',
   'Open an earlier baseline or update of this project with “Add a revision”. The page then lists what was added, deleted, moved or relinked.': 'افتح خط أساس أو تحديثًا سابقًا لهذا المشروع من «إضافة إصدار». ستعرض الصفحة ما أُضيف وما حُذف وما تغير موعده أو روابطه.',

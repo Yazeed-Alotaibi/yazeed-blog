@@ -27,6 +27,7 @@ var suites = [
   require('./checker-demo'),
   require('./checker-engine'),
   require('./checker-read'),
+  require('./checker-network'),
   require('./checker-arabic'),
   require('./checkerpage')
 ];

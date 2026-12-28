@@ -15,7 +15,8 @@ the tool.
 2. For a spreadsheet, check the columns and enter the data date.
 3. **Overview** gives the score and the first things to look at. **Checks**
    explains each result and holds the limits. **Activities** is the full list.
-   **Timeline** draws the dates in the file.
+   **Timeline** draws the dates in the file. **Network** draws the critical
+   activities and the links between them.
 4. Add earlier revisions. **Compare** lists what changed. **Replay** steps
    through every revision.
 5. **Review** drafts comments. Accept, edit or reject each one, then download
@@ -23,7 +24,7 @@ the tool.
 
 | Key | Does |
 |---|---|
-| `Alt` + `1` to `7` | Changes the screen |
+| `Alt` + `1` to `8` | Changes the screen |
 | `Esc` | Closes the activity panel. Leaves presentation mode |
 | Arrow keys | Move through the replay slider |
 
@@ -51,6 +52,7 @@ file ─► reader ─► schedule (model.js) ─► checks ─► report ─►
 | `import.js` | Finds the format from the content, not the file name |
 | `primavera.js`, `msproject.js`, `table.js`, `xml.js` | Readers |
 | `cpm.js` | The page's own critical path calculation |
+| `network.js` | What the network diagram draws, and where |
 | `checks.js` | The rules, their limits and sources, and the score |
 | `compare.js`, `history.js` | Two revisions, and a series of them |
 | `review.js`, `review-text.js` | Comments, decisions, reports, wording in two languages |
@@ -69,6 +71,7 @@ and esbuild already installed for the simulation.
 | TypeScript | JavaScript and JSX | The site has no TypeScript. The engine runs in Node tests without a build |
 | Papa Parse, SheetJS, an XER library | Own readers | Two needed formats are plain text and the third is zip plus XML, which browsers unpack. One less supply chain on a page that handles confidential files |
 | TanStack, ECharts, D3, Radix, Motion | Small own table, SVG charts and native HTML controls | Fixed-height rows and simple charts did not justify the added size |
+| React Flow, ELK (for the network diagram) | A small own layout, drawn as SVG lines and buttons | On 28 December 2026 ELK alone was 454 kB compressed and React Flow about 91 kB, against 208 kB for the whole page |
 | pdf-lib | Browser print with a print stylesheet | It shapes Arabic correctly and keeps text selectable |
 | IndexedDB | Nothing stored | A review is saved to a file when the user chooses |
 
@@ -84,6 +87,13 @@ calendar. A P6 file is calculated the way P6 does it: by the clock with its
 shifts, with its own choice of lag calendar, float measured from the
 must-finish-by date, and logic that runs on through work finished out of
 sequence. Other formats are calculated in parts of a day without these.
+
+**Network diagram.** It draws unfinished activities whose float in the file is 0
+or less, and marks the longest path the page calculated. The two can differ:
+path activities with more float in the file are counted and marked by a dotted
+line. A second view draws only that path. Columns follow the logic and are not a time
+scale. At most 400 activities are drawn, the path first and then the earliest
+starts, and the screen says when some are left out.
 
 **Limits.** Every share limit can be changed. The 0.95 of CPLI and BEI, the 600
 days of the path test and its 2% tolerance are fixed. Three checks have no limit
@@ -165,6 +175,7 @@ checks.
 | `checker-compare.js` | Matching, changes, history |
 | `checker-review.js` | Comments, decisions, carry-over, exports, saved reviews |
 | `checker-demo.js` | Planted faults in the demos; each file reads back the same |
+| `checker-network.js` | Which activities the diagram draws and where: nothing overlaps, links run forward, loops and the 400 limit |
 | `checker-arabic.js` | No text or engine sentence is left without Arabic. It cannot judge the wording |
 | `checkerpage.js` | The page matches its source and cannot send or store a schedule |
 
@@ -284,8 +295,8 @@ calculated with the predecessor's calendar.
 
 ## Not built
 
-`.mpp` files, WBS grouping with expandable rows, saved table views, a network
-diagram of the critical path, a variance waterfall, right-to-left layout inside
+`.mpp` files, WBS grouping with expandable rows, saved table views, a
+variance waterfall, right-to-left layout inside
 Arabic Excel files, comment trends between
 reviews, two replays side by side, image export of charts, stored projects.
 

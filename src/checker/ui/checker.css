@@ -227,6 +227,19 @@ td.number { text-align: end; white-space: nowrap; }
 .today { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .link-line { fill: none; stroke: var(--ink); stroke-width: 1.5; } #arrow path { fill: var(--ink); }
 
+/* Network */
+.network { position: relative; overflow: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet-sunk); }
+.network-sheet { position: relative; transform-origin: 0 0; }
+.network svg { position: absolute; inset: 0; }
+.network svg path { fill: none; stroke: var(--ink-3); stroke-width: 1.5; } .network svg text { fill: var(--ink); paint-order: stroke; stroke: var(--sheet-sunk); stroke-width: 4; }
+.network [data-path] > path { stroke: var(--bad); stroke-width: 3; } .network [data-loop] > path { stroke-dasharray: 6 4; } .network [data-gap] > path { stroke-dasharray: 2 5; } .network [data-selected] > path { stroke: var(--accent); stroke-width: 3; }
+.network #net-arrow path { fill: var(--ink-2); stroke: none; }
+.network-box { position: absolute; display: grid; align-content: center; gap: .1rem; overflow: hidden; padding: .3rem .65rem; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 6px; font-size: .84rem; line-height: 1.35; text-align: left; }
+.network-box[data-path] { border: 3px solid var(--bad); } .network-box:hover { background: var(--accent-soft); } .network-box[data-selected] { background: var(--accent-soft); outline: 3px solid var(--accent); outline-offset: 1px; }
+.network-top { display: flex; justify-content: space-between; gap: .5rem; font-size: .78rem; } .network-top span { white-space: nowrap; } .network-top .task-id { overflow: hidden; text-overflow: ellipsis; }
+.network-box b { display: -webkit-box; overflow: hidden; font-weight: 600; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .network-box small { overflow: hidden; color: var(--ink-2); font-size: .78rem; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.legend [data-kind=other] { background: var(--sheet); border: 1px solid var(--rule-2); }
+
 /* Drawer */
 .drawer { position: fixed; z-index: 40; inset-block: 0; inset-inline-end: 0; display: grid; gap: 1.25rem; align-content: start; width: min(27rem, 100vw); padding: 1.1rem; overflow: auto; overscroll-behavior: contain; background: var(--sheet); border-inline-start: 2px solid var(--accent); box-shadow: 0 0 40px var(--deck-scrim); animation: enter .2s ease-out; }
 @keyframes enter { from { opacity: 0; transform: translateX(12px); } }
