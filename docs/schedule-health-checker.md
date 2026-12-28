@@ -1,0 +1,212 @@
+# Schedule health checker
+
+`https://yazeed.blog/schedule-health-checker.html` reads a project schedule in
+the browser, runs 24 checks, compares revisions, drafts review comments and
+replays a project update by update. English and Arabic. `yazeed.blog/checker` is
+a short link to it, set in `.htaccess`; add `?lang=ar` for Arabic.
+
+This file covers the design, the method, its sources, how to use it, what was
+tested and what was not. Read **Not verified** before you make a claim about
+the tool.
+
+## Use it
+
+1. Choose a schedule or open a made-up project.
+2. For a spreadsheet, check the columns and enter the data date.
+3. **Overview** gives the score and the first things to look at. **Checks**
+   explains each result and holds the limits. **Activities** is the full list.
+   **Timeline** draws the dates in the file.
+4. Add earlier revisions. **Compare** lists what changed. **Replay** steps
+   through every revision.
+5. **Review** drafts comments. Accept, edit or reject each one, then download
+   the register or print a report as a PDF.
+
+| Key | Does |
+|---|---|
+| `Alt` + `1` to `7` | Changes the screen |
+| `Esc` | Closes the activity panel. Leaves presentation mode |
+| Arrow keys | Move through the replay slider |
+
+| File | Read |
+|---|---|
+| P6 `.xer` | Projects, activities, links, calendars, constraints, float, resources. An `.xer` carries no separate baseline project here, so use another revision as the baseline |
+| P6 `.xml` | The same, plus baseline projects inside the file |
+| Microsoft Project `.xml` | Tasks, links, calendars, constraints, baseline 0 |
+| `.xlsx`, `.csv` | One row per activity. The columns are matched by name and can be changed. There is no calendar, so Monday to Friday is used for the page's own path |
+| `.mpp` | Not read. In Microsoft Project, use Save As, XML Format |
+
+Limits: 80 MB per file and 120,000 spreadsheet rows. See `LIMITS` in
+`src/checker/model.js`.
+
+## Architecture
+
+```
+file ─► reader ─► schedule (model.js) ─► checks ─► report ─► screens, exports
+        in a worker                      compare, history, review
+```
+
+| File in `src/checker/` | Job |
+|---|---|
+| `model.js` | The schedule contract, dates, calendars, working-time clock |
+| `import.js` | Finds the format from the content, not the file name |
+| `primavera.js`, `msproject.js`, `table.js`, `xml.js` | Readers |
+| `cpm.js` | The page's own critical path calculation |
+| `checks.js` | The rules, their limits and sources, and the score |
+| `compare.js`, `history.js` | Two revisions, and a series of them |
+| `review.js`, `review-text.js` | Comments, decisions, reports, wording in two languages |
+| `demo.js` | Four invented projects, 12 revisions, with planted faults |
+| `core.js` | Bundled once; runs in the page and as the worker's source |
+| `ui/` | React screens. `words.js` holds the language switch, `ar.js` the Arabic |
+
+`tools/checkerpage.js` builds the one self-contained HTML file with the React
+and esbuild already installed for the simulation.
+
+### Choices that differ from the brief
+
+| Brief suggested | Built | Why |
+|---|---|---|
+| TypeScript | JavaScript and JSX | The site has no TypeScript. The engine runs in Node tests without a build |
+| Papa Parse, SheetJS, an XER library | Own readers | Two needed formats are plain text and the third is zip plus XML, which browsers unpack. One less supply chain on a page that handles confidential files |
+| TanStack, ECharts, D3, Radix, Motion | Small own table, SVG charts and native HTML controls | Fixed-height rows and simple charts did not justify the added size |
+| pdf-lib | Browser print with a print stylesheet | It shapes Arabic correctly and keeps text selectable |
+| IndexedDB | Nothing stored | A review is saved to a file when the user chooses |
+
+## Method
+
+**Unknown is not zero.** `null` means the file did not say. A check without its
+data is marked "Not checked" and never passes.
+
+**The file's own float and dates are shown.** The page also calculates a path
+to test the network. The conventions are listed at the top of `cpm.js`:
+retained logic, each activity on its own calendar, lags on the predecessor's
+calendar, and no must-finish-by date for the whole project.
+
+**Limits.** Every share limit can be changed. The 0.95 of CPLI and BEI, the 600
+days of the path test and its 2% tolerance are fixed. Three checks have no limit
+and are for information.
+
+**Score.** A check inside its limit keeps its weight. Over the limit it loses
+half at once and the rest over the next `SPAN` percentage points. Whole-schedule
+tests are all or nothing. The score is points kept over points that could be
+earned by the checks that ran. No score is shown below 50% coverage. The
+weights are this site's own judgement and have no outside source. "DCMA points
+only" sets the weight of every other check to zero.
+
+**Matching revisions.** Two P6 files match by activity ID first, then by P6's
+internal number. Two Microsoft Project files match by their unique ID.
+Spreadsheets match by ID. A Microsoft Project file matches another format only
+if the names agree too, because its ID is a row number. Anything uncertain is
+listed for a person to decide, and counts as added and deleted until then.
+
+**What the page will not say.** It reports variance. It does not say who or
+what caused it, quote contract duties, choose a review code, or decide a right
+to more time.
+
+### Rules and sources
+
+`checks.js` holds each rule with its limit and `source`; the page shows both.
+
+| Source | Used for | Read by the author of this file |
+|---|---|---|
+| DCMA 14-point assessment | Points 1 to 14: limits of 5% missing links, 0 leads, 5% lags, 90% finish-to-start, 5% fixed dates, 5% high float (44 days), 0 negative float, 5% long activities (44 days), 0 invalid dates, 5% missed, CPLI and BEI of 0.95 | **Not the original.** The limits come from agreeing secondary sources: Deltek Acumen metric descriptions (November 2026), schedulereader.com and schedulelens.com |
+| [GAO Schedule Assessment Guide, GAO-16-89G](https://www.gao.gov/products/gao-16-89g), December 2015 | Dangling logic, circular links, near-critical work, updating with progress | Yes |
+| [P6 XER Import/Export Data Map Guide](https://docs.oracle.com/en/industries/construction-engineering/primavera-p6-project/26/p6-xer-proj/p6-eppm-xer-import-export-data-map-guide-project.pdf), G57491-01, October 2026 | Field names | Yes |
+| [Microsoft Project XML schema](https://learn.microsoft.com/en-us/office-project/xml-data-interchange/xml-schema-for-the-tasks-element) | Field names and codes | Yes |
+| MPXJ source | Checking code values only. No code was copied | Relevant parts |
+| AACE 29R-03 (forensic analysis), 49R-06 (critical path), 78R-13 (baseline review) | **Nothing.** Listed as further reading | Titles only |
+
+Known differences from DCMA: milestones stay in the count, the original
+duration stands in for the baseline duration in point 8, and No Later Than
+constraints count only when the user says so. This is why the page makes no
+claim of DCMA or GAO compliance.
+
+## Privacy and safety
+
+- Files are read in the tab. There is no upload, no storage and no AI.
+  `tests/checkerpage.js` fails if the source gains a network, storage or HTML
+  injection call.
+- Google Analytics counts the visit, as on every page of the site. It receives
+  no file name, activity name or result.
+- XML with a DOCTYPE is refused. Zip contents, columns, rows and file size are
+  capped.
+- Text from a file is shown as text. Excel cells are typed as text; In CSV
+  files, a sign that a spreadsheet could run as a formula gets an invisible mark
+  in front. Numbers stay numbers.
+
+## Tests
+
+`node tools/check.js` regenerates the page and runs everything. On 28 December
+2026: 5,197 of 5,197 checks in the suite, plus the 23 asynchronous `.xlsx`
+checks.
+
+| Suite | Covers |
+|---|---|
+| `checker-engine.js` | Path calculation against known answers and a second calculation; every rule |
+| `checker-read.js` | Every reader, blank values, damaged and hostile files. Six deliberate breaks in the readers were all caught |
+| `checker-compare.js` | Matching, changes, history |
+| `checker-review.js` | Comments, decisions, carry-over, exports, saved reviews |
+| `checker-demo.js` | Planted faults in the demos; each file reads back the same |
+| `checker-arabic.js` | No text or engine sentence is left without Arabic. It cannot judge the wording |
+| `checkerpage.js` | The page matches its source and cannot send or store a schedule |
+
+Checked by hand-written browser scripts in Chromium, not kept in the repository:
+
+- all seven screens, English and Arabic, light and dark, with no console error
+- no sideways scroll from 360 to 2,560 px
+- axe-core 4.14.1 with no violations at 1,440 and 412 px. It finds only part of
+  what WCAG 2.2 AA asks, so this is not a conformance claim
+- opening a demo, changing screens, the activity panel and replay by keyboard
+- every import format, drag and drop, several projects, stopping a large file
+- no request to another host and nothing stored, from opening to export.
+  Analytics is off on localhost, so its traffic was read in the code instead
+- every download opened in LibreOffice and openpyxl; the register printed to PDF
+
+### Speed
+
+Chromium 159 on a 4-core cloud machine, median of three runs. A phone or an
+older laptop will be slower.
+
+| Activities | File | Open to Overview | Slowest screen change | Memory |
+|---|---|---|---|---|
+| 1,000 | 0.2 MB | 0.14 s | 0.05 s | 5 MB |
+| 10,000 | 2.0 MB | 0.84 s | 0.05 s | 13 MB |
+| 50,000 | 10.6 MB | 1.9 s | 0.07 s | 50 MB |
+| 100,000 | 21.3 MB | 3.1 s | 0.13 s | 95 MB |
+
+Scrolling the activity list stayed near 60 frames a second at every size.
+`node tests/checker-bench.js` times the engine alone.
+
+## Not verified
+
+- **No comparison with real P6 or Microsoft Project results.** The path
+  calculation is tested against known answers and a second reference
+  calculation in the tests. The demo files open in MPXJ, not in P6.
+- **The DCMA document itself was not read.** See the table above.
+- **The Arabic was not reviewed by a professional translator.**
+- Not tested on a physical phone, in Safari or Firefox, with a screen reader,
+  or in desktop Excel. Workbooks were opened with LibreOffice and openpyxl.
+- Not reviewed by a lawyer or a claims specialist.
+
+## Not built
+
+`.mpp` files, WBS grouping with expandable rows, saved table views, a network
+diagram of the critical path, a variance waterfall, right-to-left layout inside
+Arabic Excel files, comment trends between
+reviews, two replays side by side, image export of charts, stored projects.
+
+## Next steps
+
+1. Export one schedule you are allowed to use from P6 with its schedule log.
+   Compare float and dates with the page, and record the differences here.
+2. Have an Arabic-speaking planner read every screen and one full report.
+3. Read the DCMA document and confirm each limit.
+4. Try the page on a phone, in Safari and with a screen reader.
+5. Then decide which item under **Not built** people ask for.
+
+## Handover
+
+Everything is on the branch until the owner approves publishing. Run
+`node tools/check.js` before a commit. To add a check: add the rule to
+`RULES`, its Arabic to `review-text.js` and `ui/ar.js`, a known-answer test to
+`tests/checker-engine.js`, and update the count in both guides. The tests fail
+if one of these is missing.

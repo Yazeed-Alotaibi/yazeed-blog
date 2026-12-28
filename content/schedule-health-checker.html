@@ -1,0 +1,25 @@
+<h2 id="guide-title">What the checker does</h2>
+<p>A schedule can look finished and still give the wrong end date. One missing link lets an activity slip without moving anything after it. This page reads a schedule, runs 24 checks and lists the activities behind every result.</p>
+<p>It reads Primavera P6 files (.xer and .xml), Microsoft Project files saved as XML, Excel workbooks (.xlsx) and CSV. It does not read .mpp files. In Microsoft Project, choose Save As, then XML Format.</p>
+
+<h2>How to use it</h2>
+<ol>
+  <li>Choose a schedule, or open one of the made-up demo projects.</li>
+  <li>For a spreadsheet, confirm which column is which and enter the data date.</li>
+  <li>Start with “What to look at first”. Open a check to see its activities.</li>
+  <li>Add earlier revisions to see what moved, what was added and what was relinked.</li>
+  <li>Write review comments, accept the ones you agree with, then download the register.</li>
+</ol>
+
+<h2>Where the limits come from</h2>
+<p>Many limits follow the 14-point assessment used by the US Defense Contract Management Agency (DCMA). For example, no more than 5% of unfinished activities should lack a predecessor or a successor. The US Government Accountability Office covers the same ground in its <a href="https://www.gao.gov/products/gao-16-89g">Schedule Assessment Guide</a>. Other limits, such as 10 days for “nearly critical”, are this site’s own choice. Each check names its source, and you can change most limits.</p>
+<p>The health score is this site’s own number. It is not a DCMA or GAO result, and a high score does not make a schedule achievable. Use it to compare revisions checked with the same limits.</p>
+
+<h2>What it cannot tell you</h2>
+<p>A missing value is never counted as a pass. If the file has no baseline, the checks that need one say “Not checked”, and the score shows how much it covers.</p>
+<p>Float and dates come from your file. The page also works out its own critical path to test the network, but it does not replace a full calculation in P6 or Microsoft Project. It has not been compared with those programs on real project files.</p>
+<p>A comparison shows that a date moved. It does not show who caused it, and it is not a delay analysis. Review comments describe what is in the file. They do not state contract duties, blame or entitlement to more time. Check your contract before you send them. The Arabic report text has not been reviewed by a professional translator.</p>
+
+<h2>Your files stay with you</h2>
+<p>The schedule is read inside this browser tab. It is not uploaded, no AI reads it, and nothing is saved when you close the tab. If you want to keep a review, save it as a file.</p>
+<p>Google Analytics counts visits to this page. It receives no file names, activity names or results.</p>

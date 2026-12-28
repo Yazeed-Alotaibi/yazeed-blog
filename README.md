@@ -77,6 +77,10 @@ with `ACACCD` for the first six months to hire a mobile crane. On a replay,
 use `ACACCC` to see the crane fail. Each seed keeps its answer order.
 The simulation loads the site analytics tag only on the canonical origin.
 
+The [schedule health checker](http://127.0.0.1:4173/schedule-health-checker.html)
+reads Primavera P6, Microsoft Project, Excel and CSV schedules in the browser.
+Its design, method and limits are in `docs/schedule-health-checker.md`.
+
 ## A green test run does not mean it works
 
 The current suite has two gaps that need a rendered or application-level check.

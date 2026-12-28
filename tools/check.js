@@ -68,6 +68,13 @@ var STEPS = [
     fix: 'node tools/gamepage.js'
   },
   {
+    label: 'schedule health checker',
+    script: path.join('tools', 'checkerpage.js'),
+    write: [],
+    verify: ['--check'],
+    fix: 'node tools/checkerpage.js'
+  },
+  {
     label: 'sitemap',
     script: path.join('tools', 'sitemap.js'),
     write: [],
@@ -87,6 +94,14 @@ var STEPS = [
     write: [],
     verify: [],
     fix: 'node tests/run.js'
+  },
+  {
+    /* Unpacking .xlsx is asynchronous, which run.js does not wait for. */
+    label: 'schedule file readers',
+    script: path.join('tests', 'checker-read.js'),
+    write: [],
+    verify: [],
+    fix: 'node tests/checker-read.js'
   }
 ];
 

@@ -10,6 +10,7 @@
     { "id": "path-sigma", "category": "estimation", "kind": "calculator", "instrumentFamily": "laboratory" },
     { "id": "learning-curve", "category": "estimation", "kind": "calculator", "instrumentFamily": "laboratory" },
     { "id": "float", "category": "schedule", "kind": "calculator", "instrumentFamily": "drafting-table" },
+    { "id": "schedule-health-checker", "category": "schedule", "kind": "checker", "instrumentFamily": "drafting-table" },
     { "id": "crash", "category": "compression", "kind": "calculator", "instrumentFamily": "drafting-table" },
     { "id": "fte", "category": "resources", "kind": "calculator", "instrumentFamily": "planning-wall" },
     { "id": "utilization", "category": "resources", "kind": "calculator", "instrumentFamily": "planning-wall" },

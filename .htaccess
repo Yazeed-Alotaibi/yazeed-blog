@@ -28,6 +28,16 @@
   RewriteRule ^pm-calculation-desk\.html$    /#calc-sections  [R=301,L]
   RewriteRule ^wbs-estimation-toolkit\.html$ /#calc-sections  [R=301,L]
 
+  # Short links, to say aloud or print.
+  #
+  # Upper case and a final slash work too, and ?lang=ar is carried along. They
+  # are 302s, not 301s: browsers keep a 301 for good, and a printed address has
+  # to stay free to point somewhere else. Each page's canonical link names the
+  # full address for search engines.
+  RewriteRule ^checker/?$ /schedule-health-checker.html [R=302,NC,L]
+  RewriteRule ^game/?$ /project-management-simulation.html [R=302,NC,L]
+  RewriteRule ^cv/?$ https://www.linkedin.com/in/yazeed-alotaibi-rmp-prince2 [R=302,NC,L]
+
   # Repository furniture.
   #
   # Hostinger deploys the whole repository, so without these the agent guide,
