@@ -82,7 +82,7 @@ function readMspdi(root) {
     const slack = name => { const n = number(value(t, name)); return n === null ? null : n / 600 / hours; };
     const summary = value(t, 'Summary') === '1';
     const level = number(value(t, 'OutlineLevel')) || 1;
-    trail.length = Math.min(trail.length, level - 1);
+    trail.length = Math.min(trail.length, Math.max(0, level - 1));
     const wbs = trail.slice();
     if (summary) trail.push(value(t, 'Name'));
     const percent = number(value(t, 'PercentComplete'));
@@ -95,7 +95,7 @@ function readMspdi(root) {
     return makeActivity({
       id: value(t, 'ID') || value(t, 'UID'), uid: value(t, 'UID'), name: value(t, 'Name'), wbs,
       type: summary ? 'summary' : value(t, 'Milestone') === '1' ? 'finish' : 'task', status,
-      duration: inDays('Duration'), remaining: status === 'done' ? 0 : inDays('RemainingDuration'), percent,
+      duration: inDays('Duration'), remaining: inDays('RemainingDuration'), percent,
       totalFloat: status === 'done' ? null : slack('TotalSlack'), freeFloat: status === 'done' ? null : slack('FreeSlack'),
       start: date('Start'), finish: date('Finish'), actualStart, actualFinish,
       baseStart: base ? parseIsoDay(value(base, 'Start')) : null, baseFinish: base ? parseIsoDay(value(base, 'Finish')) : null,
