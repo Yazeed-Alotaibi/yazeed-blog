@@ -3,7 +3,7 @@
    it is never a pass and never earns points. */
 'use strict';
 
-const { HARD, CONSTRAINTS, isMilestone, isWorking, label, formatDay, formatNumber, days, count } = require('./model.js');
+const { HARD, CONSTRAINTS, isMilestone, clock, label, formatDay, formatNumber, days, count } = require('./model.js');
 const { graph, loops, calculate, pathTest } = require('./cpm.js');
 
 const DEFAULTS = {
@@ -186,8 +186,8 @@ function inspect(schedule, settings = {}) {
       const f = noAfter(a) && a !== finish;
       if (b || f) add('logic', a.i, b && f ? 'Nothing before it and nothing after it' : b ? 'Nothing before it' : 'Nothing after it');
       if (isMilestone(a)) continue;
-      const looseStart = !noBefore(a) && !a.before && a.status === 'open' && net.before[a.i].every(k => links[k].type === 'FF' || links[k].type === 'SF');
-      const looseFinish = !noAfter(a) && !a.after && net.after[a.i].every(k => links[k].type === 'SS' || links[k].type === 'SF');
+      const looseStart = !noBefore(a) && !a.before && a.status === 'open' && net.before[a.i].every(k => activities[links[k].from].type === 'summary' || links[k].type === 'FF' || links[k].type === 'SF');
+      const looseFinish = !noAfter(a) && !a.after && net.after[a.i].every(k => activities[links[k].to].type === 'summary' || links[k].type === 'SS' || links[k].type === 'SF');
       if (looseStart || looseFinish) add('dangling', a.i, looseStart && looseFinish ? 'Nothing drives its start and nothing depends on its finish' : looseStart ? 'Nothing drives its start' : 'Nothing depends on its finish');
     }
     checked('logic', open.length);
@@ -293,7 +293,7 @@ function inspect(schedule, settings = {}) {
     for (const link of links) {
       const a = activities[link.to];
       const p = activities[link.from];
-      if (a.actualStart === null || seen.has(a.i) || a.type === 'loe' || a.type === 'summary' || p.type === 'summary' || p.type === 'loe' || link.lag < 0) continue;
+      if (a.actualStart === null || seen.has(a.i) || a.type === 'loe' || a.type === 'summary' || p.type === 'summary' || p.type === 'loe' || link.lag === null || link.lag < 0) continue;
       const early = link.type === 'FS' ? p.status !== 'done' || (p.actualFinish !== null && p.actualFinish > a.actualStart)
         : link.type === 'SS' ? p.status === 'open' || (p.actualStart !== null && p.actualStart > a.actualStart) : false;
       if (early) { seen.add(a.i); add('sequence', a.i, `Started ${formatDay(a.actualStart)}, before ${label(p)} had ${link.type === 'FS' ? 'finished' : 'started'}`); }
@@ -302,7 +302,10 @@ function inspect(schedule, settings = {}) {
   }
 
   /* constraints and path */
-  if (!has.constraints) missing('hard');
+  /* The table reader drops unknown types and records them only in its notes. */
+  const hasTypes = open.some(a => a.constraints.length) ||
+    schedule.notes.some(note => /^[0-9,]+ constraint types? not recognised/.test(note));
+  if (!has.constraints || (hasTypes && !open.some(a => a.constraints.some(c => Object.hasOwn(CONSTRAINTS, c.type))))) missing('hard');
   else {
     for (const a of open) {
       const fixed = a.constraints.filter(c => HARD.has(c.type) || (options.includeNoLater && (c.type === 'snlt' || c.type === 'fnlt')));
@@ -344,17 +347,24 @@ function inspect(schedule, settings = {}) {
     else missing('missed', 'Nothing was due by the data date.');
     const blank = scored.filter(a => a.baseFinish === null).length;
     const finished = scored.filter(a => a.status === 'done').length;
-    if (due.length + blank) {
+    if (blank === scored.length) missing('bei');
+    else if (due.length + blank) {
       const bei = finished / (due.length + blank);
       if (bei < 0.95) add('bei', null, `${finished} finished, against ${due.length + blank} due or without a baseline date`);
       checked('bei', 1, { value: bei.toFixed(2) });
     } else missing('bei', 'Nothing was due by the data date.');
   }
-  const ends = open.filter(a => a.finish !== null && a.totalFloat !== null);
-  const last = ends.reduce((best, a) => !best || a.finish > best.finish || (a.finish === best.finish && a.totalFloat < best.totalFloat) ? a : best, null);
-  if (!last || dataDate === null || !cpm.ok) missing('cpli', dataDate === null ? 'Needs a data date. Set one in the settings.' : last ? cpm.reason : undefined);
-  else {
-    const path = cpm.clockOf(last).between(dataDate, last.finish + 1);
+  /* Select the latest finish before checking float. A missing value on that
+     date cannot be supplied by an earlier activity. */
+  const ends = open.filter(a => a.finish !== null);
+  const last = ends.reduce((best, a) => !best || a.finish > best.finish ||
+    (a.finish === best.finish && (a.totalFloat ?? Infinity) < (best.totalFloat ?? Infinity)) ? a : best, null);
+  const calendar = last && (schedule.calendars.get(last.calendar) || schedule.calendars.values().next().value);
+  if (!last || last.totalFloat === null || dataDate === null || (!cpm.ok && !calendar)) {
+    missing('cpli', dataDate === null ? 'Needs a data date. Set one in the settings.' : undefined);
+  } else {
+    const time = cpm.ok ? cpm.clockOf(last) : clock(calendar);
+    const path = time.between(dataDate, last.finish + 1);
     if (path <= 0) missing('cpli', 'The finish is not after the data date.');
     else {
       const cpli = (path + last.totalFloat) / path;
@@ -404,13 +414,12 @@ function score(checks) {
 
 /* The day the calculation ends on. An end of 12.0 is the close of day 11. A
    milestone that a date or its type puts at the start of a day is on that day. */
-function lastDay({ activities, calendars }, cpm) {
+function lastDay({ activities }, cpm) {
   const a = activities[cpm.last];
   const day = Math.ceil(cpm.end - 1e-9) - 1;
   if (cpm.work[cpm.last] > 0 || Math.floor(cpm.end) !== cpm.end) return day;
   const held = a.status === 'open' && a.constraints.some(c => c.date === cpm.end && ['snet', 'so', 'ms'].includes(c.type));
-  const calendar = calendars.get(a.calendar);
-  return a.type === 'start' || (held && !(calendar && isWorking(calendar, day))) ? cpm.end : day;
+  return a.type === 'start' || held ? cpm.end : day;
 }
 
 function facts(schedule, dataDate, cpm, options) {
