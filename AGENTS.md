@@ -344,7 +344,16 @@ before changing a check.
   code. Do not claim DCMA or GAO compliance.
 - **Demo projects are invented.** Never add a real project, employer or
   contractor to `demo.js`, a test or a fixture.
-- React and esbuild come from `src/game/node_modules`.
+- **Shared UI & build packages live in `src/game/node_modules`** (installed via
+  `npm ci --prefix src/game`, resolved by both `tools/gamepage.js` and
+  `tools/checkerpage.js`). Do not install a separate `node_modules/` under
+  `src/checker/`, because `tests/checkerpage.js` recursively scans `src/checker/`
+  for network/storage/HTML-injection calls. Available packages: `react`,
+  `react-dom`, `esbuild`, `@radix-ui/react-collapsible`,
+  `@radix-ui/react-dialog`, `@radix-ui/react-direction`,
+  `@radix-ui/react-select`, `@radix-ui/react-tabs`, `@radix-ui/react-tooltip`,
+  `@tanstack/react-table`, `@tanstack/react-virtual`, `echarts`, `lucide-react`,
+  `cmdk`, `fflate`, `@xyflow/react`, `elkjs`, and `@svar-ui/react-gantt`.
 - `node tests/checker-bench.js` measures reading and checking up to 100,000
   activities. It is run by hand.
 
