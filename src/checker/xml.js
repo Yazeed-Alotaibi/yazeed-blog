@@ -7,7 +7,7 @@ const { fail } = require('./model.js');
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const plain = text => text.indexOf('&') < 0 ? text : text.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|(\w+));/gi, (all, hex, dec, name) => {
-  if (name) return ENTITIES[name] ?? all;
+  if (name) return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : all;
   const code = parseInt(hex || dec, hex ? 16 : 10);
   return code <= 0x10ffff ? String.fromCodePoint(code) : '';
 });
@@ -39,13 +39,17 @@ function parseXml(source) {
       if (stack.length < 2 || top.name !== name) broken();
       stack.pop(); at = close + 1; continue;
     }
-    /* A ">" is legal inside a quoted attribute. */
-    let tag = source.slice(open + 1, close);
-    while ((tag.split('"').length % 2 === 0 || (!tag.includes('"') && tag.split("'").length % 2 === 0)) && close >= 0) {
-      close = source.indexOf('>', close + 1);
-      if (close < 0) broken();
-      tag = source.slice(open + 1, close);
+    /* A ">" is legal inside a quoted attribute; track which quote is open. */
+    let quote = '';
+    close = open + 1;
+    for (; close < source.length; close++) {
+      const ch = source[close];
+      if (quote) { if (ch === quote) quote = ''; }
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === '>') break;
     }
+    if (close >= source.length) broken();
+    const tag = source.slice(open + 1, close);
     const node = { name: /^[^\s/]*/.exec(tag)[0].replace(/^.*:/, ''), children: [], text: '' };
     top.children.push(node);
     if (!tag.endsWith('/')) { stack.push(node); if (stack.length > 60) broken(); }

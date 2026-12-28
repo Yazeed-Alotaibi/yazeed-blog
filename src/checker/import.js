@@ -13,7 +13,8 @@ async function openFile(bytes, name = '') {
   if (!bytes.length) fail('This file is empty.');
   if (bytes.length > LIMITS.fileBytes) fail(`This file is larger than ${LIMITS.fileBytes / 1048576} MB. Export one project at a time.`);
   const starts = (...codes) => codes.every((c, i) => bytes[i] === c);
-  if (starts(0x50, 0x4b)) return { kind: 'table', name, table: await openTable(bytes, true) };
+  const isZip = starts(0x50, 0x4b, 0x03, 0x04) || starts(0x50, 0x4b, 0x05, 0x06) || starts(0x50, 0x4b, 0x07, 0x08);
+  if (isZip) return { kind: 'table', name, table: await openTable(bytes, true) };
   if (starts(0xd0, 0xcf, 0x11, 0xe0)) {
     fail(/\.mpp$/i.test(name)
       ? 'A browser cannot read .mpp files. In Microsoft Project, choose File, Save As, then XML Format.'
