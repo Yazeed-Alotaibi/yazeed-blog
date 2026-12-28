@@ -93,6 +93,9 @@ function readXer(text) {
   const rows = name => found.get(name)?.rows || [];
   if (!rows('PROJECT').length) fail('No project was found in this .xer file.');
   if (!rows('TASK').length) fail('This .xer file has a project but no activities.');
+  if (!found.get('TASK').fields.includes('task_code')) {
+    fail('This .xer file has no task_code column in its TASK table. Export it with the standard XER layout that includes task_code as the activity ID.');
+  }
   const calendars = inherit(new Map(rows('CALENDAR').map(row => [row.clndr_id, xerCalendar(row)])));
   const wbs = new Map(rows('PROJWBS').map(row => [row.wbs_id, row]));
   const trail = id => {
@@ -115,7 +118,7 @@ function readXer(text) {
   const loaded = found.has('TASKRSRC');
   const everyTask = new Set(rows('TASK').map(row => row.task_id));
 
-  return rows('PROJECT').map(project => {
+  const schedules = rows('PROJECT').map(project => {
     const mine = rows('TASK').filter(row => row.proj_id === project.proj_id);
     const place = new Map();
     const activities = mine.map((row, i) => {
@@ -124,7 +127,7 @@ function readXer(text) {
       const inDays = cell => { const n = number(cell); return n === null ? null : n / hours; };
       const status = STATUS[row.status_code] || 'open';
       const duration = inDays(row.target_drtn_hr_cnt);
-      const remaining = status === 'done' ? 0 : inDays(row.remain_drtn_hr_cnt);
+      const remaining = inDays(row.remain_drtn_hr_cnt);
       const percent = row.complete_pct_type === 'CP_Phys' ? number(row.phys_complete_pct)
         : status === 'done' ? 100 : status === 'open' ? 0 : duration && remaining !== null ? Math.max(0, (1 - remaining / duration) * 100) : null;
       const actualStart = parseIsoDay(row.act_start_date);
@@ -166,7 +169,9 @@ function readXer(text) {
         dataDate: parseIsoDay(project.last_recalc_date), dataDateFrom: project.last_recalc_date ? 'file' : '', mustFinish: parseIsoDay(project.plan_end_date)
       }
     });
-  }).filter(schedule => schedule.activities.length).map((schedule, _, list) => {
+  }).filter(schedule => schedule.activities.length);
+  if (!schedules.length) fail('No activities were found in this .xer file.');
+  return schedules.map((schedule, _, list) => {
     if (everyTask.size && list.length > 1) schedule.notes.unshift(`This file holds ${count(list.length, 'project')}.`);
     return schedule;
   });
@@ -222,7 +227,7 @@ function readP6Xml(root) {
       const percent = number(value(a, 'PercentComplete'));
       return makeActivity({
         id: value(a, 'Id'), uid: value(a, 'ObjectId'), name: value(a, 'Name'), wbs: trails.get(value(a, 'WBSObjectId')) || [],
-        type: TYPE[value(a, 'Type')] || 'task', status, duration: inDays('PlannedDuration'), remaining: status === 'done' ? 0 : inDays('RemainingDuration'),
+        type: TYPE[value(a, 'Type')] || 'task', status, duration: inDays('PlannedDuration'), remaining: inDays('RemainingDuration'),
         percent: percent === null ? null : percent * 100,
         totalFloat: status === 'done' ? null : inDays('TotalFloat') ?? inDays('RemainingTotalFloat'), freeFloat: status === 'done' ? null : inDays('FreeFloat'),
         start: date('ActualStartDate') ?? date('StartDate') ?? date('RemainingEarlyStartDate') ?? date('PlannedStartDate'),
