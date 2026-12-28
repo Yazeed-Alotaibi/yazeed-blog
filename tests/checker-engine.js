@@ -276,6 +276,82 @@ function sweep(label, count, options, seed) {
   H.check(`${label}: ${count} random networks match the reference`, !wrong.length && compared > count, wrong.slice(0, 5).join('; ') || `only ${compared} activities compared`);
 }
 
+/* ── P6 files ────────────────────────────────────────────────────── */
+
+/* What only a P6 file gets: the clock, the must-finish-by date, the lag
+   calendar, and logic that runs through finished work. Worked by hand. Hours
+   are 08:00 to 12:00 and 13:00 to 17:00 unless the test says otherwise. */
+function p6Rules() {
+  const h = (day, hour = 0) => MON + day + hour / 24;
+  const DAY8 = [[8 / 24, 12 / 24], [13 / 24, 17 / 24]];
+  const HALF = [[8 / 24, 12 / 24]];
+  const weekOf = (list, saturday) => [[], list, list, list, list, list, saturday || []];
+  const five = more => makeCalendar({ id: 'five', shifts: weekOf(DAY8), ...more });
+  const p6 = (activities, links, project = {}, calendars = [five()]) => ({
+    ...build(activities, links, { dataDateAt: h(0, 8), ...project }, calendarsOf(calendars)), format: 'xer' });
+  const near = (label, got, want) => H.near(label, got, want, 1e-5);
+  const run = schedule => { const r = calculate(schedule); return (key, id) => by(schedule, r, key, id); };
+
+  H.suite('P6 files: the clock');
+  const time = M.clock(five());
+  near('half a day from the morning ends at noon', time.add(h(0, 8), 0.5, false), h(0, 12));
+  near('and the next work starts after lunch', time.add(h(0, 8), 0.5, true), h(0, 13));
+  near('a full day ends at 17:00', time.add(h(0, 8), 1, false), h(0, 17));
+  near('and the next work starts the next morning', time.add(h(0, 8), 1, true), h(1, 8));
+  near('a weekend is stepped over', time.add(h(4, 13), 1, false), h(7, 12));
+  near('backwards from Monday noon', time.add(h(7, 12), -1, true), h(4, 13));
+  near('the evening counts for nothing', time.between(h(0, 17), h(1, 8)), 0);
+  near('time is counted across lunch', time.between(h(0, 11), h(0, 14)), 0.25);
+  const saturday = M.clock(five({ week: [false, true, true, true, true, true, true], shifts: weekOf(DAY8, HALF) }));
+  near('a half-day Saturday is half a day', saturday.between(h(5), h(6)), 0.5);
+  const special = M.clock(five({ exceptions: new Map([[MON + 1, true], [MON + 2, false]]), shiftsOn: new Map([[MON + 1, HALF]]) }));
+  near('an exception day has its own hours', special.between(h(1), h(3)), 0.5);
+  H.eq('an amount without end is Infinity', time.add(h(0), Infinity, true), Infinity);
+  let r = run(p6([t('A', 1), t('B', 1)], ['A>B'], { dataDateAt: h(0, 13) }));
+  near('work starts at the hour of the data date', r('ef', 'A'), h(1, 12));
+  near('and hands on that hour', r('ef', 'B'), h(2, 12));
+  r = run(p6([t('A', 1)], [], { dataDate: MON + 1, dataDateAt: h(0, 13) }));
+  near('a data date changed by the user has no hour', r('ef', 'A'), h(1, 17));
+  r = run(p6([t('A', 1), t('B', 1, { calendar: 'plain' })], ['A>B'], { dataDateAt: h(0, 13) }, [five(), makeCalendar({ id: 'plain' })]));
+  near('one calendar without hours puts the file back on whole days', r('ef', 'B'), MON + 2);
+
+  H.suite('P6 files: the must-finish-by date');
+  const chain = [t('A', 2), t('B', 1)];
+  near('float runs to the date, at its hour', run(p6(chain, ['A>B'], { mustFinish: MON + 3, mustFinishAt: h(3, 12) }))('float', 'A'), 0.5);
+  near('a date before the finish makes float negative', run(p6(chain, ['A>B'], { mustFinish: MON + 1, mustFinishAt: h(1, 17) }))('float', 'B'), -1);
+  near('without a date, float runs to the last finish', run(p6(chain, ['A>B']))('float', 'B'), 0);
+  near('in another format the date is not applied', run(build(chain, ['A>B'], { mustFinish: MON + 1 }))('float', 'B'), 0);
+  const loose = p6([t('A', 2), t('B', 1, on('ms', 7))], ['A>B'], { mustFinish: MON + 30, mustFinishAt: h(30, 17) });
+  const free = pathTest({ ...loose, project: { ...loose.project, mustFinish: null } });
+  const held = pathTest(loose);
+  H.deep('the path test does not depend on it', [held.ok, held.passed, held.activity, held.added], [free.ok, free.passed, free.activity, free.added]);
+
+  H.suite('P6 files: the calendar of a lag');
+  const calendars = [five(), makeCalendar({ id: 'all', week: Array(7).fill(true), shifts: Array(7).fill(DAY8) })];
+  const lagged = project => run(p6([t('A', 5), t('B', 1, { calendar: 'all' })], ['A>B:FS:2'], project, calendars))('es', 'B');
+  near('the predecessor by default', lagged({}), h(9, 8));
+  near('the successor', lagged({ lagCalendar: 'successor' }), h(7, 8));
+  near('every hour of the week: 16 hours after Friday 17:00', lagged({ lagCalendar: 'always' }), h(5, 9));
+  near('the project calendar', lagged({ lagCalendar: 'all' }), h(7, 8));
+  near('a calendar that is not in the file falls back', lagged({ lagCalendar: 'gone' }), h(9, 8));
+
+  H.suite('P6 files: progress');
+  const did = (from, to) => ({ status: 'done', remaining: 0, actualStart: MON + from, actualFinish: MON + to });
+  const going = (from, remaining) => ({ status: 'active', actualStart: MON + from, remaining });
+  const jumped = [t('A', 3), t('B', 2, did(-7, -6)), t('C', 1)];
+  r = run(p6(jumped, ['A>B', 'B>C']));
+  near('logic runs through work finished out of sequence', r('es', 'C'), h(3, 8));
+  near('and so does its float', r('float', 'A'), 0);
+  near('in another format a finish ends the matter', run(build(jumped, ['A>B', 'B>C']))('es', 'C'), MON);
+  const passed = p6(jumped, ['A>B', 'B>C']);
+  H.deep('the critical path walks through it', calculate(passed).path.map(i => passed.activities[i].id), ['A', 'B', 'C']);
+  near('a lag after finished work counts only what is left', run(p6([t('A', 1, did(-4, -4)), t('B', 1)], ['A>B:FS:3']))('es', 'B'), h(2, 8));
+  near('a lag that has run out holds nothing', run(p6([t('A', 1, did(-14, -14)), t('B', 1)], ['A>B:FS:3']))('es', 'B'), h(0, 8));
+  r = run(p6([t('A', 10, going(-3, 6)), t('B', 1)], ['A>B:SS:3']));
+  near('so does a lag from the start of work in progress', r('es', 'B'), h(2, 8));
+  near('which also limits its float', run(p6([t('A', 10, going(-3, 1)), t('B', 5)], ['A>B:SS:3']))('float', 'A'), 0);
+}
+
 /* ── the suite ───────────────────────────────────────────────────── */
 
 const HOLIDAY = () => calendarsOf([makeCalendar({ id: 'five', exceptions: new Map([[MON + 1, false], [MON + 5, true]]) })]);
@@ -355,6 +431,8 @@ function calculation() {
   const said = schedule => inspect(schedule).notes.some(n => /planned start/.test(n));
   H.check('the report says when the planned start was used', said(build([t('A', 2)], [], later)));
   H.check('and says nothing when it was not', !said(build([t('A', 2)], [], { plannedStart: MON - 7 })));
+
+  p6Rules();
 
   H.suite('calculation, against a second method');
   const deep = process.argv.includes('--deep') ? 10 : 1;

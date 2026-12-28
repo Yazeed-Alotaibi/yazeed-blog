@@ -148,11 +148,13 @@ function checkRevision(demo, k, revision, schedule, report) {
 
 /* ── out to .xer and back ────────────────────────────────────────── */
 
-/* An .xer file holds no baseline dates, no name for itself and no row numbers. */
+/* An .xer file holds no baseline dates, no name for itself and no row numbers.
+   It does add times of day, which a made-up schedule has none of. */
+const dated = list => list.map(({ at, ...c }) => c);
 const carried = s => ({
   format: s.format,
   project: { id: s.project.id, name: s.project.name, dataDate: s.project.dataDate, dataDateFrom: s.project.dataDateFrom, mustFinish: s.project.mustFinish },
-  activities: s.activities.map(({ baseStart, baseFinish, row, ...rest }) => ({ ...rest, percent: rest.percent === null ? null : Number(rest.percent.toFixed(9)) })),
+  activities: s.activities.map(({ baseStart, baseFinish, row, actualStartAt, actualFinishAt, ...rest }) => ({ ...rest, constraints: dated(rest.constraints), percent: rest.percent === null ? null : Number(rest.percent.toFixed(9)) })),
   links: s.links.map(({ from, to, type, lag }) => ({ from, to, type, lag })),
   calendars: [...s.calendars].map(([id, c]) => [id, c.name, c.hours, [...c.week], [...c.exceptions].sort((a, b) => a[0] - b[0])])
 });
@@ -198,7 +200,7 @@ function oddShapes() {
   H.deep('.xer: tabs and line ends become one space', back.activities.map(a => a.name), ['Pour slab bay 1 and cure', 'Cost 5% | (s|08:00)', 'No WBS']);
   H.eq('.xer: the project name is cleaned too', back.project.name, 'Odd shapes');
   H.deep('.xer: groups with the same name stay apart', back.activities.map(a => a.wbs), [['Works', 'Same name'], ['Same name'], []]);
-  H.deep('.xer: two constraints, and one without a date', back.activities.map(a => a.constraints), schedule.activities.map(a => a.constraints));
+  H.deep('.xer: two constraints, and one without a date', back.activities.map(a => dated(a.constraints)), schedule.activities.map(a => a.constraints));
   H.deep('.xer: physical percent', back.activities.map(a => a.percent), [0, 40, 0]);
   H.deep('.xer: part-day and negative lags', back.links.map(l => [l.type, l.lag]), [['SF', -1.5], ['FF', 2]]);
   H.eq('.xer: must finish date', back.project.mustFinish, D('2026-02-01'));

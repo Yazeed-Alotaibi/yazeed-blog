@@ -170,7 +170,7 @@ function inspect(schedule, settings = {}) {
   const circles = has.links ? loops(schedule, net) : [];
   const cpm = has.links && !circles.length ? calculate(work, { net }) : { ok: false, reason: circles.length ? 'The network has circular links.' : 'This file has no links.' };
 
-  if (cpm.ok && cpm.start > cpm.dataDate) notes.push('Nothing has started and the data date is before the planned start, so the page’s own path calculation begins at the planned start.');
+  if (cpm.ok && Math.floor(cpm.start) > Math.floor(cpm.dataDate)) notes.push('Nothing has started and the data date is before the planned start, so the page’s own path calculation begins at the planned start.');
 
   /* logic */
   const linkKeys = ['logic', 'dangling', 'loops', 'duplicates', 'redundant', 'leads', 'lags', 'longLags', 'types'];

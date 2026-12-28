@@ -5,7 +5,7 @@
    the activity's own calendar. */
 'use strict';
 
-const { fail, count, parseIsoDay, makeCalendar, makeActivity, makeSchedule } = require('./model.js');
+const { fail, count, parseIsoDay, parseMoment, makeCalendar, makeActivity, makeSchedule } = require('./model.js');
 const { child, all, value } = require('./xml.js');
 
 const CONSTRAINT = {
@@ -37,18 +37,20 @@ const UNREAD = {
   suspended: 'Suspended work: the page’s own path calculation ignores suspend and resume dates, so its path can differ from P6.',
   alap: 'As Late As Possible constraints: the page’s own path calculation schedules that work as early as it can, so its path can differ from P6.',
   resource: 'Resource-dependent activities: the page’s own path calculation uses the activity calendar, not the resource calendar, so its path can differ from P6.',
-  expected: 'Expected finish dates: the page’s own path calculation ignores them, so its path can differ from P6.',
-  uneven: 'Calendars with uneven working days: the page’s own path calculation counts every working day as the same length, so its path can differ from P6.'
+  expected: 'Expected finish dates: the page’s own path calculation ignores them, so its path can differ from P6.'
 };
 const unreadNotes = facts => Object.keys(UNREAD).filter(key => facts.some(f => f[key])).map(key => UNREAD[key]);
-/* A working day whose hours differ from the calendar's hours per day. The
-   tenth of an hour allows for P6 XML, which ends a shift at 11:59. */
-const unevenDays = (totals, hours) => totals.some(t => t > 0 && Math.abs(t - hours) > 0.1);
-const span = (from, to) => {
-  const at = text => Number(text.slice(0, 2)) + Number(text.slice(3, 5)) / 60;
-  const hours = at(to) - at(from);
-  return hours > 0 ? hours : hours + 24;
+/* One shift as [from, to] in fractions of 24 hours. P6 XML names the last
+   minute worked, 11:59, where an .xer names the close, 12:00. */
+const shift = (from, to) => {
+  const minutes = text => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
+  const start = minutes(from);
+  const close = minutes(to) + (minutes(to) % 5 === 4 ? 1 : 0);
+  return [start / 1440, close > start ? close / 1440 : 1];
 };
+const inOrder = list => list.sort((a, b) => a[0] - b[0]);
+/* A calendar whose days carry no readable hours keeps to whole days. */
+const withShifts = (shifts, shiftsOn) => shifts.some(list => list.length) ? { shifts, shiftsOn } : {};
 
 /* ── xer ─────────────────────────────────────────────────────────── */
 
@@ -76,7 +78,11 @@ function inherit(calendars) {
     if (settled.has(calendar) || below.has(calendar)) return;
     below.add(calendar);
     const base = calendars.get(calendar.base);
-    if (base) { settle(base, below); calendar.exceptions = new Map([...base.exceptions, ...calendar.exceptions]); }
+    if (base) {
+      settle(base, below);
+      if (calendar.shifts) calendar.shiftsOn = new Map([...(base.shiftsOn || []), ...calendar.shiftsOn]);
+      calendar.exceptions = new Map([...base.exceptions, ...calendar.exceptions]);
+    }
     settled.add(calendar);
   };
   for (const calendar of calendars.values()) settle(calendar, new Set());
@@ -88,14 +94,16 @@ function inherit(calendars) {
 function xerCalendar(row) {
   const data = row.clndr_data || '';
   const week = [];
-  const worked = [];
+  const shifts = Array.from({ length: 7 }, () => []);
+  const shiftsOn = new Map();
+  const read = text => inOrder([...text.matchAll(/s\|(\d\d:\d\d)\|f\|(\d\d:\d\d)/g)].map(s => shift(s[1], s[2])));
   const days = data.indexOf('DaysOfWeek');
   const special = data.indexOf('Exceptions');
   if (days >= 0) {
     const part = data.slice(days, special > days ? special : undefined);
     for (const m of part.matchAll(/\(0\|\|([1-7])\(\)\s*\(((?:[^()]|\([^()]*\)|\((?:[^()]|\([^()]*\))*\))*)\)/g)) {
       week[Number(m[1]) - 1] = /s\|\d/.test(m[2]);
-      worked.push([...m[2].matchAll(/s\|(\d\d:\d\d)\|f\|(\d\d:\d\d)/g)].reduce((sum, s) => sum + span(s[1], s[2]), 0));
+      shifts[Number(m[1]) - 1] = read(m[2]);
     }
   }
   const exceptions = new Map();
@@ -103,11 +111,15 @@ function xerCalendar(row) {
     const part = data.slice(special);
     const marks = [...part.matchAll(/d\|(\d{4,6})/g)];
     /* Exception days count from 30 December 1899, as spreadsheets do. */
-    marks.forEach((m, i) => exceptions.set(Number(m[1]) - 25569, /s\|\d/.test(part.slice(m.index, marks[i + 1]?.index))));
+    marks.forEach((m, i) => {
+      const own = part.slice(m.index, marks[i + 1]?.index);
+      exceptions.set(Number(m[1]) - 25569, /s\|\d/.test(own));
+      shiftsOn.set(Number(m[1]) - 25569, read(own));
+    });
   }
   const hours = number(row.day_hr_cnt) || 8;
-  return { uneven: unevenDays(worked, hours), ...makeCalendar({
-    id: row.clndr_id, name: row.clndr_name, hours, exceptions,
+  return { ...makeCalendar({
+    id: row.clndr_id, name: row.clndr_name, hours, exceptions, ...withShifts(shifts, shiftsOn),
     ...(week.some(Boolean) ? { week: Array.from({ length: 7 }, (_, i) => !!week[i]) } : {})
   }), base: row.base_clndr_id || '' };
 }
@@ -163,9 +175,9 @@ function readXer(text) {
         totalFloat: status === 'done' ? null : inDays(row.total_float_hr_cnt), freeFloat: status === 'done' ? null : inDays(row.free_float_hr_cnt),
         start: actualStart ?? parseIsoDay(row.early_start_date) ?? parseIsoDay(row.target_start_date),
         finish: actualFinish ?? parseIsoDay(row.early_end_date) ?? parseIsoDay(row.target_end_date),
-        actualStart, actualFinish,
+        actualStart, actualFinish, actualStartAt: parseMoment(row.act_start_date), actualFinishAt: parseMoment(row.act_end_date),
         constraints: [[row.cstr_type, row.cstr_date], [row.cstr_type2, row.cstr_date2]]
-          .filter(([type]) => CONSTRAINT[type]).map(([type, date]) => ({ type: CONSTRAINT[type], date: parseIsoDay(date) })),
+          .filter(([type]) => CONSTRAINT[type]).map(([type, date]) => ({ type: CONSTRAINT[type], date: parseIsoDay(date), at: parseMoment(date) })),
         unreadConstraint: [row.cstr_type, row.cstr_type2].some(type => type && !CONSTRAINT[type]) || null,
         calendar: row.clndr_id, resources: loaded ? loads.get(row.task_id)?.count || 0 : null, cost: loaded ? loads.get(row.task_id)?.cost || 0 : null,
         longest: row.driving_path_flag ? row.driving_path_flag === 'Y' : null
@@ -176,8 +188,7 @@ function readXer(text) {
       suspended: !!row.suspend_date,
       alap: [row.cstr_type, row.cstr_type2].some(type => CONSTRAINT[type] === 'alap'),
       resource: row.task_type === 'TT_Rsrc',
-      expected: !!row.expect_end_date && rule?.sched_use_expect_end_flag !== 'N',
-      uneven: !!calendars.get(row.clndr_id)?.uneven
+      expected: !!row.expect_end_date && rule?.sched_use_expect_end_flag !== 'N'
     })));
     const links = [];
     let outside = 0;
@@ -198,7 +209,10 @@ function readXer(text) {
       project: {
         id: project.proj_short_name, name: rows('PROJWBS').find(row => row.proj_id === project.proj_id && row.proj_node_flag === 'Y')?.wbs_name || project.proj_short_name,
         dataDate: parseIsoDay(project.last_recalc_date), dataDateFrom: project.last_recalc_date ? 'file' : '', mustFinish: parseIsoDay(project.plan_end_date),
-        plannedStart: parseIsoDay(project.plan_start_date)
+        plannedStart: parseIsoDay(project.plan_start_date),
+        dataDateAt: parseMoment(project.last_recalc_date), mustFinishAt: parseMoment(project.plan_end_date), plannedStartAt: parseMoment(project.plan_start_date),
+        lagCalendar: { rcal_Successor: 'successor', rcal_24Hour: 'always', rcal_ProjDefault: project.clndr_id }[rule?.sched_calendar_on_relationship_lag] || '',
+        lagFromActual: rule?.sched_lag_early_start_flag === 'N'
       }
     });
   }).filter(schedule => schedule.activities.length);
@@ -215,20 +229,21 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 function xmlCalendar(node) {
   const works = parent => all(parent, 'WorkTime').some(w => value(w, 'Start'));
+  const read = parent => inOrder(all(parent, 'WorkTime').filter(w => value(w, 'Start') && value(w, 'Finish')).map(w => shift(value(w, 'Start'), value(w, 'Finish'))));
   const week = Array(7).fill(false);
-  const worked = [];
+  const shifts = Array.from({ length: 7 }, () => []);
+  const shiftsOn = new Map();
   for (const day of all(child(node, 'StandardWorkWeek'), 'StandardWorkHours')) {
     const at = WEEKDAYS.indexOf(value(day, 'DayOfWeek'));
-    if (at >= 0) week[at] = works(day);
-    worked.push(all(day, 'WorkTime').filter(w => value(w, 'Start') && value(w, 'Finish')).reduce((sum, w) => sum + span(value(w, 'Start'), value(w, 'Finish')), 0));
+    if (at >= 0) { week[at] = works(day); shifts[at] = read(day); }
   }
   const exceptions = new Map();
   for (const day of all(child(node, 'HolidayOrExceptions'), 'HolidayOrException')) {
     const date = parseIsoDay(value(day, 'Date'));
-    if (date !== null) exceptions.set(date, works(day));
+    if (date !== null) { exceptions.set(date, works(day)); shiftsOn.set(date, read(day)); }
   }
   const hours = number(value(node, 'HoursPerDay')) || 8;
-  return { uneven: unevenDays(worked, hours), ...makeCalendar({ id: value(node, 'ObjectId'), name: value(node, 'Name'), hours, exceptions, ...(week.some(Boolean) ? { week } : {}) }), base: value(node, 'BaseCalendarObjectId') || '' };
+  return { ...makeCalendar({ id: value(node, 'ObjectId'), name: value(node, 'Name'), hours, exceptions, ...withShifts(shifts, shiftsOn), ...(week.some(Boolean) ? { week } : {}) }), base: value(node, 'BaseCalendarObjectId') || '' };
 }
 
 function readP6Xml(root) {
@@ -268,8 +283,9 @@ function readP6Xml(root) {
         start: date('ActualStartDate') ?? date('StartDate') ?? date('RemainingEarlyStartDate') ?? date('PlannedStartDate'),
         finish: date('ActualFinishDate') ?? date('FinishDate') ?? date('RemainingEarlyFinishDate') ?? date('PlannedFinishDate'),
         actualStart: date('ActualStartDate'), actualFinish: date('ActualFinishDate'),
+        actualStartAt: parseMoment(value(a, 'ActualStartDate')), actualFinishAt: parseMoment(value(a, 'ActualFinishDate')),
         constraints: [['PrimaryConstraintType', 'PrimaryConstraintDate'], ['SecondaryConstraintType', 'SecondaryConstraintDate']]
-          .filter(([type]) => CONSTRAINT[value(a, type)]).map(([type, when]) => ({ type: CONSTRAINT[value(a, type)], date: date(when) })),
+          .filter(([type]) => CONSTRAINT[value(a, type)]).map(([type, when]) => ({ type: CONSTRAINT[value(a, type)], date: date(when), at: parseMoment(value(a, when)) })),
         unreadConstraint: ['PrimaryConstraintType', 'SecondaryConstraintType'].some(type => value(a, type) && !CONSTRAINT[value(a, type)]) || null,
         calendar, resources: loads.size ? loads.get(value(a, 'ObjectId'))?.count || 0 : null, cost: loads.size ? loads.get(value(a, 'ObjectId'))?.cost || 0 : null
       });
@@ -290,13 +306,13 @@ function readP6Xml(root) {
         suspended: !!value(a, 'SuspendDate'),
         alap: ['PrimaryConstraintType', 'SecondaryConstraintType'].some(name => CONSTRAINT[value(a, name)] === 'alap'),
         resource: value(a, 'Type') === 'Resource Dependent',
-        expected: !!value(a, 'ExpectedFinishDate'),
-        uneven: !!calendars.get(value(a, 'CalendarObjectId'))?.uneven
+        expected: !!value(a, 'ExpectedFinishDate')
       })))],
       project: {
         id: value(node, 'Id'), name: value(node, 'Name') || value(node, 'Id'), dataDate: parseIsoDay(value(node, 'DataDate')),
         dataDateFrom: value(node, 'DataDate') ? 'file' : '', mustFinish: parseIsoDay(value(node, 'MustFinishByDate')),
-        plannedStart: parseIsoDay(value(node, 'PlannedStartDate'))
+        plannedStart: parseIsoDay(value(node, 'PlannedStartDate')),
+        dataDateAt: parseMoment(value(node, 'DataDate')), mustFinishAt: parseMoment(value(node, 'MustFinishByDate')), plannedStartAt: parseMoment(value(node, 'PlannedStartDate'))
       }
     });
     if (baseline) schedule.project.name += ' (baseline)';

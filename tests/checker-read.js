@@ -178,7 +178,7 @@ function xerSuite() {
   H.deep('resource-dependent work is named', unread({ task: { task_type: 'TT_Rsrc' } }), ['Resource-dependent activities']);
   H.deep('an expected finish is named', unread({ task: { expect_end_date: '2026-03-09 16:00' } }), ['Expected finish dates']);
   H.deep('unless P6 was told to ignore it', unread({ task: { expect_end_date: '2026-03-09 16:00' }, options: 'N' }), []);
-  H.deep('a half-day Saturday is named', unread({ saturday: '12:00' }), ['Calendars with uneven working days']);
+  H.deep('a half-day Saturday needs no warning, its hours are read', unread({ saturday: '12:00' }), []);
   H.deep('a full Saturday is not', unread({ saturday: '16:00' }), []);
   H.deep('finished work raises no warning', unread({ status: 'TK_Complete', saturday: '12:00', task: { task_type: 'TT_Rsrc', suspend_date: '2026-01-03 08:00' } }), []);
 

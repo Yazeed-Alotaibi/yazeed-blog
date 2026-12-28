@@ -256,7 +256,6 @@ const EXACT = {
   'As Late As Possible constraints: the page’s own path calculation schedules that work as early as it can, so its path can differ from P6.': 'قيود «في أبعد وقت ممكن» (As Late As Possible): تجدول الصفحة هذه الأعمال في أبكر وقت ممكن، ولذلك قد يختلف مسارها عن P6.',
   'Resource-dependent activities: the page’s own path calculation uses the activity calendar, not the resource calendar, so its path can differ from P6.': 'أنشطة تعتمد على الموارد: تستخدم الصفحة تقويم النشاط لا تقويم المورد، ولذلك قد يختلف مسارها عن P6.',
   'Expected finish dates: the page’s own path calculation ignores them, so its path can differ from P6.': 'تواريخ الانتهاء المتوقعة: يتجاهلها حساب الصفحة لمسارها، ولذلك قد يختلف مسارها عن P6.',
-  'Calendars with uneven working days: the page’s own path calculation counts every working day as the same length, so its path can differ from P6.': 'تقاويم بأيام عمل غير متساوية: تحتسب الصفحة كل يوم عمل بالطول نفسه، ولذلك قد يختلف مسارها عن P6.',
   /* Comparing */
   'Name or ID changed': 'تغير الاسم أو الرمز', 'Remaining duration': 'المدة المتبقية', 'Milestone date': 'تاريخ معلم رئيسي', 'Link added': 'رابط مضاف', 'Link removed': 'رابط محذوف', 'Link type or lag': 'نوع الرابط أو فترة التأخير', 'Total float fell': 'انخفض الفائض الكلي', 'Critical work': 'أعمال حرجة',
   'An earlier activity has the same name, but nothing else identifies it.': 'يوجد نشاط سابق بالاسم نفسه، لكن لا شيء آخر يؤكد أنه هو.',

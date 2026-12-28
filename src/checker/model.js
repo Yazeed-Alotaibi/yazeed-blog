@@ -8,6 +8,10 @@
      format   'xer' | 'p6xml' | 'mspdi' | 'table'
      file     name of the file it came from
      project  { id, name, dataDate, mustFinish, plannedStart, dataDateFrom }
+              P6 files add the same dates with their time of day, as dataDateAt,
+              mustFinishAt and plannedStartAt, and what P6 was told to schedule
+              with: lagCalendar ('successor', 'always' or a calendar id) and
+              lagFromActual
      activities [ activity ]          links [ { from, to, type, lag } ]
      calendars  Map(id -> calendar)   notes [ string ]
      has      which optional fields the file carries at all
@@ -19,6 +23,7 @@
      duration, remaining, percent, totalFloat, freeFloat,
      start, finish (current dates), actualStart, actualFinish,
      baseStart, baseFinish, constraints [ { type, date } ],
+     actualStartAt, actualFinishAt and a constraint's at: the same with a time
      calendar, resources, cost, longest,
      unreadConstraint  true when the file names a constraint type nobody knows,
                        false when it names one with nothing to hold, else null
@@ -66,6 +71,12 @@ const parseIsoDay = text => {
   /* 31 February is read as 3 March by the browser. Here it is no date. */
   return Number.isNaN(time) || !isoDay(time / DAY).endsWith(text.slice(8, 10)) ? null : time / DAY;
 };
+/* The same date with its time of day, as a fraction of 24 hours. */
+const parseMoment = text => {
+  const day = parseIsoDay(text);
+  const time = /^.{10}[ T](\d\d):(\d\d)/.exec(text || '');
+  return day === null ? null : day + (time ? (Number(time[1]) * 60 + Number(time[2])) / 1440 : 0);
+};
 /* Adding zero turns -0 into 0, which would otherwise print as "-0". */
 const tenth = n => Math.round(n * 10) / 10 + 0;
 const formatNumber = n => tenth(n).toLocaleString('en');
@@ -75,9 +86,11 @@ const days = n => count(tenth(n), 'working day');
 /* ── calendars ───────────────────────────────────────────────────── */
 
 /* week is seven booleans from Sunday. exceptions maps a day to true (working)
-   or false (holiday). */
-function makeCalendar({ id = '', name = '', hours = 8, week = [false, true, true, true, true, true, false], exceptions = new Map() } = {}) {
-  return { id, name, hours: hours > 0 ? hours : 8, week: week.some(Boolean) ? week : [true, true, true, true, true, true, true], exceptions };
+   or false (holiday). A calendar that knows its hours also has shifts: for each
+   weekday a list of [from, to] in fractions of 24 hours, and shiftsOn with the
+   same for the exception days. */
+function makeCalendar({ id = '', name = '', hours = 8, week = [false, true, true, true, true, true, false], exceptions = new Map(), shifts = null, shiftsOn = new Map() } = {}) {
+  return { ...(shifts ? { shifts, shiftsOn } : {}), id, name, hours: hours > 0 ? hours : 8, week: week.some(Boolean) ? week : [true, true, true, true, true, true, true], exceptions };
 }
 const isWorking = (calendar, day) => {
   const special = calendar.exceptions.get(day);
@@ -87,6 +100,7 @@ const isWorking = (calendar, day) => {
 /* Continuous working time on one calendar. A point is a day number plus the
    fraction of that day's work already done, so part-days survive. */
 function clock(calendar) {
+  if (calendar.shifts) return shiftClock(calendar);
   /* Match the CPM horizon. Infinity lets calculate report its usual
      "too far" result without allocating a calendar beyond that date. */
   const lastDay = 4e6;
@@ -131,6 +145,62 @@ function clock(calendar) {
   };
 }
 
+/* The same three questions for a calendar that knows its hours. A point is then
+   a real time of day. Amounts are still in days of `calendar.hours`, so a half
+   day adds half a day. */
+function shiftClock(calendar) {
+  const lastDay = 4e6;
+  const near = 1e-9;
+  const perHour = 24 / calendar.hours;
+  const none = [];
+  const total = list => list.reduce((sum, [from, to]) => sum + (to - from) * perHour, 0);
+  const usual = calendar.shifts.find(list => list.length) || [[0, 1]];
+  const shiftsOf = day => {
+    if (!isWorking(calendar, day)) return none;
+    const own = calendar.exceptions.has(day) ? calendar.shiftsOn.get(day) : calendar.shifts[(((day + 4) % 7) + 7) % 7];
+    return own && own.length ? own : usual;
+  };
+  const forward = [0];
+  const grow = n => { for (let i = forward.length; i <= n; i += 1) forward.push(forward[i - 1] + total(shiftsOf(i - 1))); };
+  const perWeek = calendar.week.reduce((sum, on, d) => sum + (on ? total(calendar.shifts[d]?.length ? calendar.shifts[d] : usual) : 0), 0);
+  const worked = point => {
+    const day = Math.max(0, Math.floor(point));
+    if (!Number.isFinite(day) || day >= lastDay) return Infinity;
+    grow(day);
+    const time = point - day;
+    return shiftsOf(day).reduce((sum, [from, to]) => sum + Math.max(0, Math.min(time, to) - from) * perHour, forward[day]);
+  };
+  const at = (amount, next) => {
+    if (amount <= 0 && !next) return 0;
+    if (!Number.isFinite(amount)) return Infinity;
+    while (forward[forward.length - 1] <= amount + near) {
+      if (forward.length > lastDay) return Infinity;
+      grow(Math.min(lastDay, forward.length + 60 + Math.ceil((amount - forward[forward.length - 1]) / perWeek) * 7));
+    }
+    /* next: the last day that opens with no more than `amount` done, which is
+       the day it carries on. Otherwise the first day that closes with it done. */
+    let low = 0;
+    let high = forward.length - 1;
+    if (next) while (low < high) { const mid = (low + high + 1) >> 1; if (forward[mid] <= amount + near) low = mid; else high = mid - 1; }
+    else {
+      while (low < high) { const mid = (low + high) >> 1; if (forward[mid] >= amount - near) high = mid; else low = mid + 1; }
+      low -= 1;
+    }
+    let done = forward[low];
+    for (const [from, to] of shiftsOf(low)) {
+      const size = (to - from) * perHour;
+      if (next ? amount < done + size - near : amount <= done + size + near) return low + Math.min(to, from + Math.max(0, amount - done) / perHour);
+      done += size;
+    }
+    return low + 1;
+  };
+  return {
+    worked,
+    add: (point, amount, next) => at(worked(point) + amount, next),
+    between: (from, to) => worked(to) - worked(from)
+  };
+}
+
 const isMilestone = a => a.type === 'start' || a.type === 'finish';
 const label = a => a.id ? `${a.id} ${a.name}`.trim() : a.name;
 
@@ -164,6 +234,6 @@ function makeSchedule({ format, has = {}, file = '', project = {}, activities, l
 }
 
 module.exports = {
-  DAY, LIMITS, CONSTRAINTS, HARD, ScheduleError, fail, formatDay, isoDay, parseIsoDay, formatNumber, count, days,
+  DAY, LIMITS, CONSTRAINTS, HARD, ScheduleError, fail, formatDay, isoDay, parseIsoDay, parseMoment, formatNumber, count, days,
   makeCalendar, isWorking, clock, isMilestone, label, makeActivity, makeSchedule
 };

@@ -80,7 +80,10 @@ data is marked "Not checked" and never passes.
 **The file's own float and dates are shown.** The page also calculates a path
 to test the network. The conventions are listed at the top of `cpm.js`:
 retained logic, each activity on its own calendar, lags on the predecessor's
-calendar, and no must-finish-by date for the whole project.
+calendar. A P6 file is calculated the way P6 does it: by the clock with its
+shifts, with its own choice of lag calendar, float measured from the
+must-finish-by date, and logic that runs on through work finished out of
+sequence. Other formats are calculated in parts of a day without these.
 
 **Limits.** Every share limit can be changed. The 0.95 of CPLI and BEI, the 600
 days of the path test and its 2% tolerance are fixed. Three checks have no limit
@@ -210,7 +213,8 @@ the script. Result on 28 December 2026, 1,251 unfinished activities:
 - **Work finished out of sequence.** All 9 differences at equal hours are in
   `water-update-3`. An activity is finished while its predecessor has not
   started. MPXJ still carries that logic to the successors, 40 days later. The
-  page does not. Which one P6 does has not been checked.
+  page did not. P6 does too, so for P6 files the page now carries it as well.
+  The figures above are from before that change.
 
 The demo files' stored dates and float come from the page's own generator, so
 their agreement with the page proves nothing.
@@ -238,16 +242,34 @@ matched and late finish matched 48%.
   rests on this one file.
 - A finish milestone's late finish is the close of a day its own calendar works.
 
-**359 made-up schedules scheduled in P6 23.12** by the author of
+**Made-up schedules scheduled in P6 23.12** by the author of
 [cpp-cpm-engine](https://github.com/danafitkowski/cpp-cpm-engine), built to
-stress P6 features. Early finish matched exactly on 35% of 8,850 activities and
-total float on 12%. Only 7 schedules use none of the features the page does not
-read. On those, early finish matched 82% exactly and 100% within a day, and
-float 21%. The reason for the float gap has not been traced.
+stress P6 features. `node tools/p6-check.js <folder>` repeats this comparison;
+the top of the script says where the files come from. Result on 28 December 2026:
 
-The page does not read suspend dates, As Late As Possible, resource calendars or
-expected finish dates, and counts every working day as the same length. The
-report now names each of these when a P6 file uses it.
+| Schedules | Files | Activities | Early finish, same day | Total float, exact | Total float, within a day |
+|---|---|---|---|---|---|
+| Only what the page reads | 43 | 782 | 95.4% | 86.3% | 94.6% |
+| All | 359 | 9,321 | 42.2% | 27.1% | 46.1% |
+
+The page used to match float far less often. On the 528 activities it could be
+compared on before, exact float went from 16.7% to 83.3% and early finish from
+50.9% to 94.1%. The causes, in order of what they explained:
+
+- The page counted in parts of a day and P6 counts in hours.
+- It ignored the must-finish-by date, which P6 measures float from.
+- It ignored the lag calendar chosen in P6.
+- It stopped the logic at finished work and at start-to-start links from work in
+  progress. P6 carries both on.
+
+The float type set in P6 made no difference. What is left is mostly lags that
+cross calendars with different hours. The table above for the 4,217 activity
+export was made before this change and has not been run again.
+
+The page does not read suspend dates, As Late As Possible, resource calendars,
+expected finish dates or progress override. The report names each of these when
+a P6 file uses it. The lag calendar is read from `.xer` only; a P6 `.xml` is
+calculated with the predecessor's calendar.
 
 ## Not verified
 
