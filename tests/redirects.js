@@ -77,9 +77,11 @@ function run(page, options) {
   });
 
   var targets = rewriteTargets(htaccess);
-  H.suite('short link');
-  H.eq('/checker opens the schedule checker', targets['checker/?'], '/schedule-health-checker.html');
-  H.check('and that page exists', fs.existsSync(path.join(root, 'schedule-health-checker.html')));
+  H.suite('short links');
+  [['checker', 'schedule-health-checker.html'], ['game', 'project-management-simulation.html']].forEach(function (link) {
+    H.eq('/' + link[0] + ' opens ' + link[1], targets[link[0] + '/?'], '/' + link[1]);
+    H.check(link[1] + ' exists', fs.existsSync(path.join(root, link[1])));
+  });
   H.suite('stub destinations');
   STUBS.forEach(function (stub) {
     var html = fs.readFileSync(path.join(root, stub), 'utf8');
