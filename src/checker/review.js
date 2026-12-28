@@ -75,6 +75,13 @@ function logged(log, day, events) {
 /* ── making the comments ─────────────────────────────────────────── */
 
 const GROUPED = '|*';
+const FLOAT_CHECKS = new Set(['negative', 'high', 'near']);
+const MISSING_FLOAT = Symbol('missing float');
+/* Microsoft Project renumbers IDs when rows move. Use the same UID as
+   compare.match for both ends of a link, keeping the ID for display. */
+const identity = (schedule, a) => schedule.format === 'mspdi'
+  ? (string(a.uid).trim() ? `uid:${string(a.uid).trim()}` : `name:${a.name}`)
+  : a.id || a.name;
 const LEVELS = new Set(['path', 'cpli', 'bei']);
 const isGroup = c => c.key === c.check + GROUPED && !c.activityId;
 /* 'activity', 'check', or null when nothing in the list tells. */
@@ -111,7 +118,7 @@ function generate(schedule, report, meta = {}, options = {}) {
     };
     return {
       ref: refOf(rule.group, number), key: seen > 1 ? `${base}#${seen}` : base, check, category: rule.group, severity: rule.severity,
-      activityId: activity ? clip(activity.id, SHORT) : '', activityName: activity ? clip(activity.name, SHORT) : '',
+      activityId: activity ? clip(string(activity.id), SHORT) : '', activityName: activity ? clip(string(activity.name), SHORT) : '',
       wbs: activity ? clip(activity.wbs.join(' / '), SHORT) : '', activities, revision, first: revision,
       text: { en: text('en'), ar: text('ar') }, edited: false, edits: [], stale: false, gone: false, unchecked: false,
       owner: '', due: '', response: '', notes: '', reason: '', status: 'open', decision: 'draft', log: logged([], today, events)
@@ -124,14 +131,26 @@ function generate(schedule, report, meta = {}, options = {}) {
     return [...sets].map(([check, list]) => make(check, check + GROUPED, null, [...new Set(list.map(f => f.i).filter(i => i !== null))],
       lang => T.groupObservation(check, list, schedule, lang), lang => T.groupEvidence(list, schedule, report, lang)));
   }
-  return findings.map(f => {
+  const comments = findings.map(f => {
     const activity = f.i === null ? null : schedule.activities[f.i];
     const link = schedule.links[f.link];
     const from = link && schedule.activities[link.from];
-    const key = [f.check, activity ? activity.id || activity.name : '', ...(from ? [from.id || from.name, link.type] : [])].join('|');
+    const key = [f.check, activity ? identity(schedule, activity) : '', ...(from ? [identity(schedule, from), link.type] : [])].join('|');
     return make(f.check, key, activity, activity ? [activity.i] : [],
       lang => T.observation(f, schedule, report, lang), lang => T.evidence(f, schedule, report, lang));
   });
+  /* The report counts gaps but does not name the activities. Keep their
+     identities on the fresh list for carry, even when it has no findings.
+     This transient index is never part of a saved comment. */
+  if (!report.checks.some(c => FLOAT_CHECKS.has(c.key) && c.gap)) return comments;
+  const missing = new Set();
+  for (const a of schedule.activities) {
+    if (a.totalFloat === null && a.status !== 'done' && a.type !== 'summary' && a.type !== 'loe') {
+      missing.add(identity(schedule, a));
+    }
+  }
+  Object.defineProperty(comments, MISSING_FLOAT, { value: missing });
+  return comments;
 }
 
 /* ── changing one comment ────────────────────────────────────────── */
@@ -235,7 +254,8 @@ function carry(previous, next, today, options = {}) {
   const kept = previous.map(c => {
     const found = fresh.get(c.key);
     if (!found) {
-      const unchecked = couldNot.has(c.check);
+      const unchecked = couldNot.has(c.check) || Boolean(FLOAT_CHECKS.has(c.check) && !isGroup(c)
+        && next[MISSING_FLOAT]?.has(c.key.slice(c.check.length + 1)));
       const message = unchecked ? T.PHRASES.unchecked.en : c.status === 'closed' ? 'Not found in this revision.' : T.PHRASES.gone.en;
       const already = unchecked ? c.unchecked : c.gone;
       /* Its positions belong to an older file and would point at other work. */
@@ -558,7 +578,9 @@ function readComment(entry, at) {
   const comment = {
     ref, key: str(source, 'key', `The key of ${ref}`), check: rule.key, category: rule.group, severity: oneOf(source, 'severity', SEVERITY, `The severity of ${ref}`),
     activityId: str(source, 'activityId', `The activity of ${ref}`), activityName: str(source, 'activityName', `The activity of ${ref}`), wbs: str(source, 'wbs', `The WBS of ${ref}`),
-    activities: list(read(source, 'activities'), `The activity list of ${ref}`, LIMITS.rows).map(i => Number.isInteger(i) && i >= 0 && i < LIMITS.rows ? i : broken(`the activity list of ${ref} is damaged`)),
+    /* Native files can exceed the spreadsheet row limit. Each activity
+       occupies at least one byte in the source file. */
+    activities: list(read(source, 'activities'), `The activity list of ${ref}`, LIMITS.fileBytes).map(i => Number.isSafeInteger(i) && i >= 0 && i < LIMITS.fileBytes ? i : broken(`the activity list of ${ref} is damaged`)),
     revision: str(source, 'revision', `The revision of ${ref}`), first: str(source, 'first', `The revision of ${ref}`),
     text, edited: edits.length > 0, edits: [...new Set(edits)], stale: flag(source, 'stale', `A mark on ${ref}`), gone: flag(source, 'gone', `A mark on ${ref}`), unchecked: flag(source, 'unchecked', `A mark on ${ref}`),
     owner: str(source, 'owner', `The responsible party of ${ref}`), due: str(source, 'due', `The due date of ${ref}`, 10),
