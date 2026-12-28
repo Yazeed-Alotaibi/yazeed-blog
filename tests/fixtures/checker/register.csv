@@ -1,0 +1,9 @@
+﻿سجل الأنشطة;;;;;;;
+Data date, 28 December 2026;;;;;;;
+Activity ID;Activity Name;Original Duration(d);Start;Finish;Total Float(d);Predecessor Details;Successors
+A1000;Notice to proceed;0;01-Dec-26 A;;;;A1010
+A1010;"أعمال الحفر
+Zone 1";12,5;02-Dec-26 A;17-Dec-26 A;;A1000: FS;"A1020, 12FS"
+A1020;Foundations;20;28-Dec-26;22-Jan-27*;-3,5;A1010: SS 5;12FS
+12FS;Backfill;1.250,5;25-Jan-27;;(4);"A1020: FF -2
+A1010: FS";

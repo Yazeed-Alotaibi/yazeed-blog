@@ -1,0 +1,45 @@
+ERMHDR	19.12	2026-12-28	Project	demo	Demo	dbx	Project Management	SAR
+%T	CURRTYPE
+%F	curr_id	curr_short_name
+%R	1	SAR
+%T	PROJECT
+%F	proj_id	proj_short_name	clndr_id	plan_start_date	plan_end_date	last_recalc_date
+%R	10	QUAY	1	2026-12-01 08:00	2027-03-01 17:00	2026-12-28 08:00
+%R	20	ROAD	1	2026-12-01 08:00		2026-12-28 08:00
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	clndr_type	day_hr_cnt	week_hr_cnt	base_clndr_id	clndr_data
+%R	1	Y	Five day	CA_Base	8	40		(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()(  (0||0(s|08:00|f|12:00)())  (0||1(s|13:00|f|17:00)())))(0||3()(  (0||0(s|08:00|f|12:00)())  (0||1(s|13:00|f|17:00)())))(0||4()(  (0||0(s|08:00|f|12:00)())  (0||1(s|13:00|f|17:00)())))(0||5()(  (0||0(s|08:00|f|12:00)())  (0||1(s|13:00|f|17:00)())))(0||6()(  (0||0(s|08:00|f|12:00)())  (0||1(s|13:00|f|17:00)())))(0||7()())))(0||VIEW(ShowTotal|N)())(0||Exceptions()((0||0(d|46388)())(0||1(d|46396)((0||0(s|08:00|f|16:00)())))))))
+%R	2	N	Sunday to Thursday	CA_Project	10	50		(0||CalendarData()((0||DaysOfWeek()((0||1()(  (0||0(s|07:00|f|12:00)())  (0||1(s|13:00|f|18:00)())))(0||2()(  (0||0(s|07:00|f|12:00)())  (0||1(s|13:00|f|18:00)())))(0||3()(  (0||0(s|07:00|f|12:00)())  (0||1(s|13:00|f|18:00)())))(0||4()(  (0||0(s|07:00|f|12:00)())  (0||1(s|13:00|f|18:00)())))(0||5()(  (0||0(s|07:00|f|12:00)())  (0||1(s|13:00|f|18:00)())))(0||6()())(0||7()())))(0||VIEW(ShowTotal|N)())(0||Exceptions()((0||0(d|46391)())))))
+%T	SCHEDOPTIONS
+%F	schedoptions_id	proj_id	sched_retained_logic	sched_progress_override	sched_calendar_on_relationship_lag
+%R	1	10	Y	N	rcal_Predecessor
+%R	2	20	N	Y	rcal_Predecessor
+%T	PROJWBS
+%F	wbs_id	proj_id	proj_node_flag	wbs_short_name	wbs_name	parent_wbs_id
+%R	100	10	Y	QUAY	Quay wall repair	
+%R	101	10	N	1	Marine works	100
+%R	102	10	N	1.1	Caissons – phase é	101
+%R	200	20	Y	ROAD	Access road	
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	complete_pct_type	phys_complete_pct	task_type	status_code	task_code	task_name	total_float_hr_cnt	free_float_hr_cnt	remain_drtn_hr_cnt	target_drtn_hr_cnt	act_work_qty	remain_work_qty	act_equip_qty	remain_equip_qty	act_start_date	act_end_date	early_start_date	early_end_date	target_start_date	target_end_date	cstr_type	cstr_date	cstr_type2	cstr_date2	driving_path_flag
+%R	1	10	102	1	CP_Drtn		TT_Mile	TK_Complete	Q1000	Notice to proceed			0	0					2026-12-01 08:00				2026-12-01 08:00	2026-12-01 08:00					N
+%R	2	10	102	1	CP_Drtn		TT_Task	TK_Active	Q1010	Cast caissons	0	0	40	160					2026-12-02 08:00		2026-12-28 08:00	2027-01-04 17:00	2026-12-02 08:00	2026-12-29 17:00					Y
+%R	3	10	102	1	CP_Units		TT_Task	TK_Active	Q1020	Divers inspect	0	0	8	80	30	60	0	10	2026-12-20 08:00		2026-12-28 08:00	2026-12-28 17:00							N
+%R	4	10	102	2	CP_Phys	0	TT_Task	TK_NotStart	Q1030	Place armour rock	-30	5	50	50							2027-01-05 07:00	2027-01-11 18:00	2027-01-05 07:00	2027-01-11 18:00	CS_MSOA	2027-01-05 07:00	CS_MEOB	2027-01-07 18:00	N
+%R	5	10	101	1	CP_Drtn		TT_LOE	TK_NotStart	Q1900	Supervision	0	0	200	200															N
+%R	6	10	101	1	CP_Drtn		TT_WBS	TK_NotStart	Q1910	Marine summary	0	0	200	200															N
+%R	7	10	101	1	CP_Drtn		TT_FinMile	TK_NotStart	Q9999	Handover	0	0	0	0								2027-01-11 18:00			CS_MANDFIN	2027-01-11 18:00			N
+%R	8	20	200	1	CP_Drtn		TT_Rsrc	TK_NotStart	R1	Lay sub-base	0	0	80	80															N
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt
+%R	1	2	1	10	10	PR_FS	0
+%R	2	3	2	10	10	PR_SS	16
+%R	3	4	2	10	10	PR_FS	-8
+%R	4	7	4	10	10	PR_FF	20
+%R	5	8	4	20	10	PR_FS	0
+%R	6	7	999	10	77	PR_SF	0
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	rsrc_id	target_cost
+%R	1	2	10	1	1200,50
+%R	2	2	10	2	300
+%E

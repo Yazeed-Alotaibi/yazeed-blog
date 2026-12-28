@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fictional. A P6 XML export with a baseline beside its project. -->
+<APIBusinessObjects xmlns="http://xmlns.oracle.com/Primavera/P6/V19.12/API/BusinessObjects" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Calendar><ObjectId>1</ObjectId><Name>Global holidays</Name><HoursPerDay>8</HoursPerDay>
+    <StandardWorkWeek>
+      <StandardWorkHours><DayOfWeek>Sunday</DayOfWeek><WorkTime xsi:nil="true"/></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Monday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>15:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Tuesday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>15:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Wednesday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>15:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Thursday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>15:59:00</Finish></WorkTime></StandardWorkHours>
+      <StandardWorkHours><DayOfWeek>Friday</DayOfWeek><WorkTime><Start>08:00:00</Start><Finish>15:59:00</Finish></WorkTime></StandardWorkHours>
+    </StandardWorkWeek>
+    <HolidayOrExceptions>
+      <HolidayOrException><Date>2027-01-01T00:00:00</Date><WorkTime xsi:nil="true"/></HolidayOrException>
+      <HolidayOrException><Date>2027-01-09T00:00:00</Date><WorkTime><Start>08:00:00</Start><Finish>15:59:00</Finish></WorkTime></HolidayOrException>
+    </HolidayOrExceptions>
+  </Calendar>
+  <Project>
+    <ObjectId>10</ObjectId><Id>QUAY</Id><Name>Quay wall &amp; apron</Name><DataDate>2026-12-28T08:00:00</DataDate><MustFinishByDate>2027-03-01T17:00:00</MustFinishByDate>
+    <CurrentBaselineProjectObjectId>11</CurrentBaselineProjectObjectId>
+    <Calendar><ObjectId>2</ObjectId><Name>Site</Name><HoursPerDay>10</HoursPerDay><BaseCalendarObjectId>1</BaseCalendarObjectId></Calendar>
+    <WBS><ObjectId>100</ObjectId><Code>1</Code><Name>Marine works</Name><ParentObjectId xsi:nil="true"/></WBS>
+    <Activity><ObjectId>1</ObjectId><Id>Q1010</Id><Name><![CDATA[Cast <caissons> & cure]]></Name><Type>Task Dependent</Type><Status>In Progress</Status><CalendarObjectId>1</CalendarObjectId><WBSObjectId>100</WBSObjectId>
+      <PlannedDuration>160</PlannedDuration><RemainingDuration>40</RemainingDuration><PercentComplete>0.75</PercentComplete><TotalFloat>-8</TotalFloat><FreeFloat>0</FreeFloat>
+      <ActualStartDate>2026-12-02T08:00:00</ActualStartDate><StartDate>2026-12-02T08:00:00</StartDate><FinishDate>2027-01-04T17:00:00</FinishDate></Activity>
+    <Activity note="a > b"><ObjectId>2</ObjectId><Id>Q1020</Id><Name>Place rock</Name><Type>Task Dependent</Type><Status>Not Started</Status><CalendarObjectId>2</CalendarObjectId><WBSObjectId>100</WBSObjectId>
+      <PlannedDuration>50</PlannedDuration><RemainingDuration>50</RemainingDuration><PercentComplete>0</PercentComplete><TotalFloat>20</TotalFloat><FreeFloat>0</FreeFloat>
+      <StartDate>2027-01-05T07:00:00</StartDate><FinishDate>2027-01-11T18:00:00</FinishDate>
+      <PrimaryConstraintType>Finish On or Before</PrimaryConstraintType><PrimaryConstraintDate>2027-01-20T18:00:00</PrimaryConstraintDate></Activity>
+    <Relationship><PredecessorActivityObjectId>1</PredecessorActivityObjectId><SuccessorActivityObjectId>2</SuccessorActivityObjectId><Type>Finish to Start</Type><Lag>16</Lag></Relationship>
+    <Relationship><PredecessorActivityObjectId>2</PredecessorActivityObjectId><SuccessorActivityObjectId>900</SuccessorActivityObjectId><Type>Start to Finish</Type><Lag>0</Lag></Relationship>
+    <ResourceAssignment><ActivityObjectId>1</ActivityObjectId><PlannedCost>1500.5</PlannedCost></ResourceAssignment>
+  </Project>
+  <BaselineProject>
+    <ObjectId>11</ObjectId><Id>QUAY-B1</Id><Name>Quay wall</Name><DataDate>2026-12-01T08:00:00</DataDate>
+    <Activity><ObjectId>71</ObjectId><Id>Q1010</Id><Name>Cast</Name><Type>Task Dependent</Type><Status>Not Started</Status><CalendarObjectId>1</CalendarObjectId><PlannedDuration>160</PlannedDuration><StartDate>2026-12-01T08:00:00</StartDate><FinishDate>2026-12-28T17:00:00</FinishDate></Activity>
+  </BaselineProject>
+</APIBusinessObjects>
