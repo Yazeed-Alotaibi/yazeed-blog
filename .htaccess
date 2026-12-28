@@ -28,6 +28,14 @@
   RewriteRule ^pm-calculation-desk\.html$    /#calc-sections  [R=301,L]
   RewriteRule ^wbs-estimation-toolkit\.html$ /#calc-sections  [R=301,L]
 
+  # Short link for the schedule checker, to say aloud or print.
+  #
+  # Upper case and a final slash work too, and ?lang=ar is carried along. It is
+  # a 302, not a 301: browsers keep a 301 for good, and a printed address has to
+  # stay free to point somewhere else. The page's canonical link names the full
+  # address for search engines.
+  RewriteRule ^checker/?$ /schedule-health-checker.html [R=302,NC,L]
+
   # Repository furniture.
   #
   # Hostinger deploys the whole repository, so without these the agent guide,

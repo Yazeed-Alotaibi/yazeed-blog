@@ -2,7 +2,8 @@
 
 `https://yazeed.blog/schedule-health-checker.html` reads a project schedule in
 the browser, runs 24 checks, compares revisions, drafts review comments and
-replays a project update by update. English and Arabic.
+replays a project update by update. English and Arabic. `yazeed.blog/checker` is
+a short link to it, set in `.htaccess`; add `?lang=ar` for Arabic.
 
 This file covers the design, the method, its sources, how to use it, what was
 tested and what was not. Read **Not verified** before you make a claim about

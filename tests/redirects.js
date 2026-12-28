@@ -77,6 +77,9 @@ function run(page, options) {
   });
 
   var targets = rewriteTargets(htaccess);
+  H.suite('short link');
+  H.eq('/checker opens the schedule checker', targets['checker/?'], '/schedule-health-checker.html');
+  H.check('and that page exists', fs.existsSync(path.join(root, 'schedule-health-checker.html')));
   H.suite('stub destinations');
   STUBS.forEach(function (stub) {
     var html = fs.readFileSync(path.join(root, stub), 'utf8');

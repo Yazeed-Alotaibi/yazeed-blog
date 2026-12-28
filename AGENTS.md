@@ -585,8 +585,10 @@ The current deployment uses the checked-in site files directly.
 `.htaccess` is the one piece of host config in the repository. Apache reads it
 on the origin, and it answers 301 for the three addresses that are not the
 canonical one: `www.yazeed.blog`, and the two retired tool pages
-`pm-calculation-desk.html` and `wbs-estimation-toolkit.html`. It also
-answers 404 for the repository-furniture paths listed above.
+`pm-calculation-desk.html` and `wbs-estimation-toolkit.html`. `/checker` is a
+short link to `schedule-health-checker.html`; it answers 302 so a printed
+address can be pointed elsewhere later. The file also answers 404 for the
+repository-furniture paths listed above.
 
 Module guards are the safety model — not one block for everything:
 
