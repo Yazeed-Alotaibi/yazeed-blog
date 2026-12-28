@@ -12,7 +12,7 @@ addresses and real project files out of it.
    disagrees.
 2. Run `npm ci --prefix src/game` once, then `node tools/check.js`. The second
    rebuilds the pages and runs every test in about ten seconds. On 28 December:
-   5,238 of 5,238.
+   5,259 of 5,259.
 3. Work on a `claude/` or `codex/` branch. A push to `main` publishes the site,
    so ask the owner first.
 
@@ -43,7 +43,7 @@ so each can point somewhere else later.
 
 | Item | State |
 |---|---|
-| Checker against real software | Not done. Compare one permitted schedule with P6 or Microsoft Project. This matters most |
+| Checker against real software | Partly done. Compared with one public P6 export and with test schedules. Still needed: a permitted schedule with real progress, and Microsoft Project. This matters most |
 | Arabic wording | Not reviewed by a professional |
 | Checker on a physical phone, in Safari, with a screen reader, in desktop Excel | Not tried |
 | DCMA limits | Taken from secondary sources that agree. The original was not read |

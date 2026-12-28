@@ -4,6 +4,24 @@ What shipped, newest first. Dates are UTC. Entries before 28 December 2026 were
 written afterwards from the Git history. For where things stand now, see
 [HANDOVER.md](HANDOVER.md).
 
+## 28 December 2026: checker path compared with P6
+
+Commits `9f512c3..19135ec`. Published by the owner.
+
+- The page's own path starts at the planned start when nothing has started and
+  the data date is earlier. A finish milestone's late finish stays on a day its
+  calendar works.
+- The report names P6 features the path does not read: suspend dates, As Late As
+  Possible, resource-dependent work, expected finish dates and uneven calendars.
+- The same push carried a development script that compares the path with MPXJ,
+  notes on the DCMA pamphlet, and shared interface packages for later work.
+
+**Checked:** 5,259 of 5,259 tests. The live checker page and homepage match
+`19135ec`, and the new warnings showed there in English and Arabic.
+
+**Known limit:** compared with one P6 export that had no progress. See
+[schedule-health-checker.md](schedule-health-checker.md).
+
 ## 28 December 2026: checker fixes
 
 Commits `a08cc69..70a0af8`. Published with the owner's approval.
