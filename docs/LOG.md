@@ -4,6 +4,25 @@ What shipped, newest first. Dates are UTC. Entries before 28 December 2026 were
 written afterwards from the Git history. For where things stand now, see
 [HANDOVER.md](HANDOVER.md).
 
+## 29 December 2026: schedule health checker, version 2
+
+Commits `473fba1..775a32f`. Published with the owner's approval.
+
+- P6 files are calculated by the clock and with P6's own rules, so float matches
+  P6 far more often.
+- New: a network diagram of the critical activities, activities grouped by WBS,
+  saved table views, a chart of how far each revision moved a date, and Save
+  image on the charts.
+- Replay follows a Microsoft Project milestone by its unique number, and leaves
+  out open files that look like another project.
+
+**Checked before release:** 5,411 of 5,411 tests, and the new features in Chrome
+in English and Arabic. On the 528 activities of one public P6 export, total float
+matches P6 exactly on 83% (before: 17%) and within a day on 92% (before: 47%).
+
+**Known limits:** Save image was not tried in Firefox or Safari. The float change
+was not rerun on the 4,217-activity export. No accessibility scan was run.
+
 ## 28 December 2026: checker path compared with P6
 
 Commits `9f512c3..19135ec`. Published by the owner.

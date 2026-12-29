@@ -1,7 +1,7 @@
 # Handover
 
 Where yazeed.blog stands, for whoever picks it up next: a person or an agent.
-Last updated 28 December 2026. What changed and when is in [LOG.md](LOG.md).
+Last updated 29 December 2026. What changed and when is in [LOG.md](LOG.md).
 
 This repository is public. Keep passwords, private contact details, server
 addresses and real project files out of it.
@@ -11,8 +11,8 @@ addresses and real project files out of it.
 1. Read [AGENTS.md](../AGENTS.md). It holds the rules, and it wins if this file
    disagrees.
 2. Run `npm ci --prefix src/game` once, then `node tools/check.js`. The second
-   rebuilds the pages and runs every test in about ten seconds. On 28 December:
-   5,259 of 5,259.
+   rebuilds the pages and runs every test in about ten seconds. On 29 December:
+   5,411 of 5,411.
 3. Work on a `claude/` or `codex/` branch. A push to `main` publishes the site,
    so ask the owner first.
 
@@ -45,7 +45,7 @@ so each can point somewhere else later.
 |---|---|
 | Checker against real software | Partly done. Compared with one public P6 export and with test schedules. Still needed: a permitted schedule with real progress, and Microsoft Project. This matters most |
 | Arabic wording | Not reviewed by a professional |
-| Checker on a physical phone, in Safari, with a screen reader, in desktop Excel | Not tried |
+| Checker on a physical phone, in Safari, with a screen reader, in desktop Excel | Not tried. Save image was not tried in Firefox either |
 | DCMA limits | Taken from secondary sources that agree. The original was not read |
 | Links to the checker | Only the homepage card. The float and earned schedule pages could link to it |
 | [Pull request 7](https://github.com/Yazeed-Alotaibi/yazeed-blog/pull/7) | Search results under the search box. Open since September and behind `main`; update and retest before merging |
