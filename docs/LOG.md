@@ -4,6 +4,15 @@ What shipped, newest first. Dates are UTC. Entries before 28 December 2026 were
 written afterwards from the Git history. For where things stand now, see
 [HANDOVER.md](HANDOVER.md).
 
+## 29 December 2026: saved pictures in Safari's engine
+
+- Save image no longer prints an Arabic month over its year, and ends a cut
+  activity name in three dots, in WebKit.
+
+**Checked:** 5,411 of 5,411 tests, and the timeline picture in WebKit, Firefox and
+Chrome in English and Arabic. WebKit on Windows stands in for Safari, which was
+not tried itself.
+
 ## 29 December 2026: schedule health checker, version 2
 
 Commits `473fba1..775a32f`. Published with the owner's approval.

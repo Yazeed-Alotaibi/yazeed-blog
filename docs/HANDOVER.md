@@ -45,7 +45,7 @@ so each can point somewhere else later.
 |---|---|
 | Checker against real software | Partly done. Compared with one public P6 export and with test schedules. Still needed: a permitted schedule with real progress, and Microsoft Project. This matters most |
 | Arabic wording | Not reviewed by a professional |
-| Checker on a physical phone, in Safari, with a screen reader, in desktop Excel | Not tried. Save image was not tried in Firefox either |
+| Checker on a physical phone, in Safari, with a screen reader, in desktop Excel | Not tried. Save image works in Firefox, and in WebKit, the engine Safari uses |
 | DCMA limits | Taken from secondary sources that agree. The original was not read |
 | Links to the checker | Only the homepage card. The float and earned schedule pages could link to it |
 | [Pull request 7](https://github.com/Yazeed-Alotaibi/yazeed-blog/pull/7) | Search results under the search box. Open since September and behind `main`; update and retest before merging |

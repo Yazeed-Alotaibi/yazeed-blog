@@ -97,16 +97,28 @@ function box(ctx, el, style, place) {
   if (left) line(style.borderLeftColor, x, y, left, height);
 }
 
+/* The box around a range. WebKit adds boxes of no width beside Arabic text,
+   which would stretch one word over its neighbour. */
+function around(range) {
+  const boxes = [...range.getClientRects()].filter(r => r.width > 0);
+  if (!boxes.length) return range.getBoundingClientRect();
+  const left = Math.min(...boxes.map(r => r.left));
+  const top = Math.min(...boxes.map(r => r.top));
+  const right = Math.max(...boxes.map(r => r.right));
+  const bottom = Math.max(...boxes.map(r => r.bottom));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
 /* A word in the pieces the browser put on separate lines, usually one. */
 function pieces(node, from, to) {
   const range = document.createRange();
   const boxOf = (a, b) => { range.setStart(node, a); range.setEnd(node, b); return range; };
-  if (boxOf(from, to).getClientRects().length < 2) return [{ text: node.data.slice(from, to), at: range.getBoundingClientRect() }];
+  if ([...boxOf(from, to).getClientRects()].filter(r => r.width > 0).length < 2) return [{ text: node.data.slice(from, to), at: around(range) }];
   const out = [];
   let start = from;
   for (let k = from + 1; k <= to; k += 1) {
-    if (k < to && Math.abs(boxOf(k, k + 1).getBoundingClientRect().top - boxOf(start, start + 1).getBoundingClientRect().top) < 2) continue;
-    out.push({ text: node.data.slice(start, k), at: boxOf(start, k).getBoundingClientRect() });
+    if (k < to && Math.abs(around(boxOf(k, k + 1)).top - around(boxOf(start, start + 1)).top) < 2) continue;
+    out.push({ text: node.data.slice(start, k), at: around(boxOf(start, k)) });
     start = k;
   }
   return out;
@@ -141,7 +153,10 @@ function words(ctx, node, style, place, edge) {
       const piece = { text, x, width, base: y + ctx.measureText(text).fontBoundingBoxAscent };
       const slack = at.height * .08;
       const below = edge && at.top > edge.bottom - at.height / 3;
-      const after = edge && at.right > edge.right + slack;
+      /* WebKit reports a word cut by dots as ending where the dots begin, so
+         its own length is measured too. */
+      const end = style.direction === 'rtl' ? at.right : Math.max(at.right, at.left + ctx.measureText(text).width * place.zoom);
+      const after = edge && end > edge.right + slack;
       const before = edge && at.left < edge.left - slack;
       if (below || after || before) {
         const forward = below ? style.direction !== 'rtl' : after;
